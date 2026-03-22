@@ -321,24 +321,8 @@ swrc_example %>%
         strip.text = element_text(face = "bold"))
 
 
-## ----texture-tri, fig.height=5, fig.cap="Sand vs. clay scatter coloured by USDA texture class and faceted by depth interval. Each point is one profile."----
-swrc_example %>%
-  distinct(PEDON_ID, depth, sand_total, clay, Texture) %>%
-  mutate(depth = factor(depth,
-                        levels = c("0-5","5-15","15-30","30-60","60-100"))) %>%
-  ggplot(aes(x = sand_total, y = clay, colour = Texture)) +
-  geom_point(alpha = 0.55, size = 1.6) +
-  facet_wrap(~ depth, ncol = 3) +
-  scale_colour_brewer(palette = "Set2") +
-  labs(
-    title  = "Texture space by depth interval",
-    x      = "Sand (%)",
-    y      = "Clay (%)",
-    colour = "Texture class"
-  ) +
-  theme_minimal(base_size = 12) +
-  theme(legend.position = "bottom",
-        strip.text = element_text(face = "bold"))
+## ----texture-tri, fig.cap="USDA texture triangle: sand–silt–clay composition of all profiles in `swrc_example`, coloured by depth interval."----
+knitr::include_graphics("figures/texture-triangle.png")
 
 
 ## ----fc-wp, fig.height=5, fig.cap="Scatter of field-capacity water content (33 kPa) vs. wilting-point water content (1500 kPa), coloured by USDA texture class."----
@@ -426,8 +410,8 @@ swrc_example %>%
 # )
 
 
-## ----history, eval=FALSE, fig.cap="Training and validation loss over 80 epochs."----
-# plot_training_history(fit)
+## ----history, fig.cap="Training and validation loss over 60 epochs on `swrc_example` (70/15/15 split)."----
+knitr::include_graphics("figures/training-history.png")
 
 
 ## ----evaluate, eval=FALSE-----------------------------------------------------
@@ -443,7 +427,7 @@ swrc_example %>%
 # swrc_metrics_by_group(fit, test_df, group_cols = "Texture")
 
 
-## ----swrc-curves, eval=FALSE, fig.width=9, fig.height=7, fig.cap="Predicted SWRC curves (blue) overlaid on observed data (black points) for four texture classes across five depth intervals."----
+## ----swrc-curves-code, eval=FALSE---------------------------------------------
 # dense <- predict_swrc_dense(fit, newdata = test_df, n_points = 500)
 # 
 # sel_tex  <- c("Sandy Loam", "Loam", "Clay Loam", "Clay")
@@ -457,12 +441,15 @@ swrc_example %>%
 #   facet_row    = "Depth_label",
 #   facet_col    = "Texture",
 #   line_colour  = "steelblue4",
-#   point_colour = "black",
-#   point_size   = 1.5
+#   point_colour = "black"
 # )
 
 
-## ----pred-obs, eval=FALSE, fig.cap="Predicted vs. observed volumetric water content, coloured by depth interval. The dashed line is 1:1."----
+## ----swrc-curves, fig.cap="Predicted SWRC curves (blue) vs. observed data (black points) for Sandy Loam, Loam, Clay Loam and Clay across the five standard depth intervals. Fit on `swrc_example`."----
+knitr::include_graphics("figures/swrc-curves.png")
+
+
+## ----pred-obs-code, eval=FALSE------------------------------------------------
 # pred_vals <- predict_swrc(fit, test_df)
 # 
 # data.frame(
@@ -471,65 +458,52 @@ swrc_example %>%
 #   Depth      = test_df$Depth_label
 # ) %>%
 #   ggplot(aes(x = theta_obs, y = theta_pred, colour = Depth)) +
-#   geom_abline(slope = 1, intercept = 0,
-#               linetype = "dashed", colour = "grey50") +
+#   geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey50") +
 #   geom_point(alpha = 0.5, size = 1.5) +
 #   coord_equal() +
 #   scale_colour_brewer(palette = "YlOrBr", direction = -1) +
-#   labs(
-#     x      = expression(theta[obs]~(m^3~m^{-3})),
-#     y      = expression(theta[pred]~(m^3~m^{-3})),
-#     colour = "Depth"
-#   ) +
+#   labs(x = expression(theta[obs]~(m^3~m^{-3})),
+#        y = expression(theta[pred]~(m^3~m^{-3})),
+#        colour = "Depth") +
 #   theme_minimal(base_size = 13)
 
 
-## ----vertical-profile, eval=FALSE, fig.height=5, fig.cap="Predicted field capacity and wilting point by depth for one pedon. The shaded area is plant-available water."----
+## ----pred-obs, fig.cap="Predicted vs. observed volumetric water content coloured by depth interval. Dashed line = 1:1."----
+knitr::include_graphics("figures/pred-obs.png")
+
+
+## ----vertical-profile-code, eval=FALSE----------------------------------------
 # pid      <- te_ids[1]
 # pedon_df <- distinct(test_df[test_df$PEDON_ID == pid, ],
 #                      Depth_num, Depth_label, .keep_all = TRUE)
 # 
-# fc_df <- pedon_df %>% mutate(matric_head = 336.7)
-# wp_df <- pedon_df %>% mutate(matric_head = 15300)
+# fc_pred <- predict_swrc(fit, pedon_df %>% mutate(matric_head = 316))
+# wp_pred <- predict_swrc(fit, pedon_df %>% mutate(matric_head = 15849))
 # 
-# fc_pred <- predict_swrc(fit, fc_df)
-# wp_pred <- predict_swrc(fit, wp_df)
-# 
-# profile_df <- bind_rows(
-#   data.frame(depth_mid = pedon_df$Depth_num,
-#              theta = fc_pred, variable = "FC (33 kPa)"),
-#   data.frame(depth_mid = pedon_df$Depth_num,
-#              theta = wp_pred, variable = "WP (1500 kPa)")
-# ) %>%
-#   pivot_wider(names_from = variable, values_from = theta)
-# 
-# depth_labels_v <- c("0–5", "5–15", "15–30", "30–60", "60–100")
+# profile_df <- data.frame(
+#   depth_mid = rep(pedon_df$Depth_num, 2),
+#   theta     = c(fc_pred, wp_pred),
+#   variable  = rep(c("FC (~pF 2.5)", "WP (~pF 4.2)"), each = nrow(pedon_df))
+# ) %>% pivot_wider(names_from = variable, values_from = theta)
 # 
 # ggplot(profile_df, aes(y = depth_mid)) +
-#   geom_ribbon(
-#     aes(xmin = `WP (1500 kPa)`, xmax = `FC (33 kPa)`),
-#     fill = "steelblue", alpha = 0.25
-#   ) +
-#   geom_path(aes(x = `FC (33 kPa)`,   colour = "FC (33 kPa)"),   linewidth = 1.2) +
-#   geom_path(aes(x = `WP (1500 kPa)`, colour = "WP (1500 kPa)"), linewidth = 1.2) +
-#   geom_point(aes(x = `FC (33 kPa)`,   colour = "FC (33 kPa)"),   size = 3) +
-#   geom_point(aes(x = `WP (1500 kPa)`, colour = "WP (1500 kPa)"), size = 3) +
-#   scale_y_reverse(
-#     breaks = profile_df$depth_mid,
-#     labels = depth_labels_v
-#   ) +
-#   scale_colour_manual(
-#     values = c("FC (33 kPa)" = "steelblue4", "WP (1500 kPa)" = "tomato3")
-#   ) +
-#   labs(
-#     title   = paste("Water retention profile — pedon", pid),
-#     subtitle = "Shaded area = plant-available water",
-#     x       = expression(theta~(m^3~m^{-3})),
-#     y       = "Depth interval",
-#     colour  = NULL
-#   ) +
-#   theme_minimal(base_size = 13) +
-#   theme(legend.position = "bottom")
+#   geom_ribbon(aes(xmin = `WP (~pF 4.2)`, xmax = `FC (~pF 2.5)`),
+#               fill = "steelblue", alpha = 0.2) +
+#   geom_path(aes(x = `FC (~pF 2.5)`, colour = "FC (~pF 2.5)"), linewidth = 1.3) +
+#   geom_path(aes(x = `WP (~pF 4.2)`, colour = "WP (~pF 4.2)"), linewidth = 1.3) +
+#   geom_point(aes(x = `FC (~pF 2.5)`, colour = "FC (~pF 2.5)"), size = 3.5) +
+#   geom_point(aes(x = `WP (~pF 4.2)`, colour = "WP (~pF 4.2)"), size = 3.5) +
+#   scale_y_reverse(breaks = pedon_df$Depth_num,
+#                   labels = c("0-5","5-15","15-30","30-60","60-100")) +
+#   scale_colour_manual(values = c("FC (~pF 2.5)" = "steelblue4",
+#                                  "WP (~pF 4.2)" = "tomato3")) +
+#   labs(subtitle = "Shaded = plant-available water",
+#        x = expression(theta~(m^3~m^{-3})), y = "Depth interval", colour = NULL) +
+#   theme_minimal(base_size = 13) + theme(legend.position = "bottom")
+
+
+## ----vertical-profile, fig.cap="Predicted FC and WP by depth for one test pedon. Shaded ribbon = plant-available water capacity."----
+knitr::include_graphics("figures/vertical-profile.png")
 
 
 ## ----save, eval=FALSE---------------------------------------------------------
