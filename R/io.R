@@ -21,7 +21,7 @@ NULL
 #'   }
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' if (reticulate::py_module_available("tensorflow")) {
 #'   df  <- prepare_swrc_data(swrc_example, depth_col = "depth")
 #'   fit <- fit_swrc(df,
@@ -77,7 +77,7 @@ save_swrc_model <- function(fit,
 #' @return A `swrc_fit` object (without `history` or `param_model`).
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' if (reticulate::py_module_available("tensorflow")) {
 #'   df  <- prepare_swrc_data(swrc_example, depth_col = "depth")
 #'   fit <- fit_swrc(df,

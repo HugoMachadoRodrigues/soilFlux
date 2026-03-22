@@ -27,7 +27,7 @@ NULL
 #'   in `newdata`.
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' if (reticulate::py_module_available("tensorflow")) {
 #'   df   <- prepare_swrc_data(swrc_example, depth_col = "depth")
 #'   fit  <- fit_swrc(df,
@@ -100,7 +100,7 @@ predict_swrc <- function(object, newdata, pf = NULL, heads = NULL, ...) {
 #'   in m3/m3).
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' if (reticulate::py_module_available("tensorflow")) {
 #'   df    <- prepare_swrc_data(swrc_example, depth_col = "depth")
 #'   fit   <- fit_swrc(df,

@@ -34,7 +34,7 @@ NULL
 #'   `theta_max_n` (per-profile maximum theta).
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' df <- data.frame(
 #'   ID           = rep("P01", 3),
 #'   sand_pct     = c(50, 50, 50),

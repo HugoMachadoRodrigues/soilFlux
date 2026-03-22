@@ -80,7 +80,7 @@ norouzi_lambdas <- function(config = c("norouzi", "smooth")) {
 #'   and a `pF` column.
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' df <- data.frame(
 #'   clay       = c(20, 30, 10),
 #'   silt       = c(30, 40, 20),

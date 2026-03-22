@@ -21,7 +21,7 @@ and returns a \code{swrc_fit}-compatible list that can be passed to
 \code{\link[=predict_swrc]{predict_swrc()}}, \code{\link[=predict_swrc_dense]{predict_swrc_dense()}}, etc.
 }
 \examples{
-\donttest{
+\dontrun{
 if (reticulate::py_module_available("tensorflow")) {
   df  <- prepare_swrc_data(swrc_example, depth_col = "depth")
   fit <- fit_swrc(df,

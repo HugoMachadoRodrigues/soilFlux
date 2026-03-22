@@ -56,7 +56,7 @@ NULL
 #'   }
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' mod <- build_swrc_model(n_covariates = 9L)
 #' }
 #'

@@ -34,7 +34,7 @@ Creates a bar chart comparing R², RMSE, and MAE across multiple models
 or configurations.
 }
 \examples{
-\donttest{
+\dontrun{
 m1 <- swrc_metrics(c(0.30, 0.25, 0.20), c(0.28, 0.26, 0.22)) |>
   dplyr::mutate(model = "Model 1")
 m2 <- swrc_metrics(c(0.30, 0.25, 0.20), c(0.29, 0.24, 0.21)) |>

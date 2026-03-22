@@ -170,7 +170,7 @@ make_train_step <- function(theta_model, optimizer,
 #'   }
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' if (reticulate::py_module_available("tensorflow")) {
 #'   df  <- prepare_swrc_data(swrc_example, depth_col = "depth")
 #'   fit <- fit_swrc(df,

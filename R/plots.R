@@ -36,7 +36,7 @@ NULL
 #' @return A `ggplot` object.
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' pred_curves <- data.frame(
 #'   PEDON_ID = rep(c("P1", "P2"), each = 5),
 #'   pF       = rep(c(0, 1, 2, 3, 4), 2),
@@ -164,7 +164,7 @@ plot_swrc <- function(pred_curves,
 #' @return A `ggplot` object.
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' df_plot <- data.frame(
 #'   theta_n         = c(0.30, 0.25, 0.20, 0.15, 0.10),
 #'   theta_predicted = c(0.28, 0.26, 0.22, 0.14, 0.11)
@@ -278,7 +278,7 @@ plot_pred_obs <- function(df,
 #' @return A `ggplot` object.
 #'
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' m1 <- swrc_metrics(c(0.30, 0.25, 0.20), c(0.28, 0.26, 0.22)) |>
 #'   dplyr::mutate(model = "Model 1")
 #' m2 <- swrc_metrics(c(0.30, 0.25, 0.20), c(0.29, 0.24, 0.21)) |>

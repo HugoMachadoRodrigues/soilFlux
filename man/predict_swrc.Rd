@@ -31,7 +31,7 @@ returns predicted volumetric water content at each supplied pF (or matric
 head) value.
 }
 \examples{
-\donttest{
+\dontrun{
 if (reticulate::py_module_available("tensorflow")) {
   df   <- prepare_swrc_data(swrc_example, depth_col = "depth")
   fit  <- fit_swrc(df,

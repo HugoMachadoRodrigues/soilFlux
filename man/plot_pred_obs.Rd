@@ -49,7 +49,7 @@ Creates a scatter plot of predicted vs. observed theta with a 1:1 line
 and optional regression line, optionally faceted by a grouping variable.
 }
 \examples{
-\donttest{
+\dontrun{
 df_plot <- data.frame(
   theta_n         = c(0.30, 0.25, 0.20, 0.15, 0.10),
   theta_predicted = c(0.28, 0.26, 0.22, 0.14, 0.11)

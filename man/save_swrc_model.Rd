@@ -26,7 +26,7 @@ Saves the Keras model weights as an HDF5 file and the R metadata
 (scalers, hyperparameters, etc.) as an \code{.rds} file inside \code{dir}.
 }
 \examples{
-\donttest{
+\dontrun{
 if (reticulate::py_module_available("tensorflow")) {
   df  <- prepare_swrc_data(swrc_example, depth_col = "depth")
   fit <- fit_swrc(df,

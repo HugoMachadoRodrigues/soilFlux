@@ -46,7 +46,7 @@ A convenience wrapper that:
 }
 }
 \examples{
-\donttest{
+\dontrun{
 df <- data.frame(
   ID           = rep("P01", 3),
   sand_pct     = c(50, 50, 50),

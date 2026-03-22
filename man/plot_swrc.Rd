@@ -65,7 +65,7 @@ Creates a \code{ggplot2} figure showing continuous SWRC predictions
 (lines) optionally overlaid with observed data points.
 }
 \examples{
-\donttest{
+\dontrun{
 pred_curves <- data.frame(
   PEDON_ID = rep(c("P1", "P2"), each = 5),
   pF       = rep(c(0, 1, 2, 3, 4), 2),

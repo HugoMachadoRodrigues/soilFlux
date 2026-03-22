@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Hugo Rodrigues" />
+
+<meta name="date" content="2026-03-22" />
+
+<title>Pedometric Workflow: KSSL Data, Horizon Harmonisation, and SWRC Fitting</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Pedometric Workflow: KSSL Data, Horizon
+Harmonisation, and SWRC Fitting</h1>
+<h3 class="subtitle">From raw USDA NRCS data to physics-informed
+retention curves</h3>
+<h4 class="author">Hugo Rodrigues</h4>
+<h4 class="date">2026-03-22</h4>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#overview" id="toc-overview"><span class="toc-section-number">1</span> Overview</a>
+<ul>
+<li><a href="#required-packages" id="toc-required-packages"><span class="toc-section-number">1.1</span> Required packages</a></li>
+</ul></li>
+<li><a href="#fetching-kssl-data" id="toc-fetching-kssl-data"><span class="toc-section-number">2</span> Fetching KSSL data</a>
+<ul>
+<li><a href="#inspect-the-horizon-table" id="toc-inspect-the-horizon-table"><span class="toc-section-number">2.1</span> Inspect the horizon table</a></li>
+</ul></li>
+<li><a href="#horizon-harmonisation" id="toc-horizon-harmonisation"><span class="toc-section-number">3</span>
+Horizon harmonisation</a>
+<ul>
+<li><a href="#depth-weighted-average" id="toc-depth-weighted-average"><span class="toc-section-number">3.1</span> Depth-weighted average</a></li>
+<li><a href="#quick-visual-check" id="toc-quick-visual-check"><span class="toc-section-number">3.2</span> Quick visual check</a></li>
+</ul></li>
+<li><a href="#reshaping-water-retention-to-long-format" id="toc-reshaping-water-retention-to-long-format"><span class="toc-section-number">4</span> Reshaping water retention to long
+format</a>
+<ul>
+<li><a href="#add-usda-texture-class" id="toc-add-usda-texture-class"><span class="toc-section-number">4.1</span> Add USDA texture class</a></li>
+</ul></li>
+<li><a href="#preparing-data-for-soilflux" id="toc-preparing-data-for-soilflux"><span class="toc-section-number">5</span> Preparing data for soilFlux</a></li>
+<li><a href="#fitting-the-swrc-model" id="toc-fitting-the-swrc-model"><span class="toc-section-number">6</span> Fitting the SWRC model</a>
+<ul>
+<li><a href="#train-validation-test-split" id="toc-train-validation-test-split"><span class="toc-section-number">6.1</span> Train / validation / test
+split</a></li>
+<li><a href="#fit" id="toc-fit"><span class="toc-section-number">6.2</span> Fit</a></li>
+<li><a href="#training-history" id="toc-training-history"><span class="toc-section-number">6.3</span> Training history</a></li>
+</ul></li>
+<li><a href="#evaluation" id="toc-evaluation"><span class="toc-section-number">7</span> Evaluation</a>
+<ul>
+<li><a href="#metrics-by-depth-and-texture" id="toc-metrics-by-depth-and-texture"><span class="toc-section-number">7.1</span> Metrics by depth and
+texture</a></li>
+</ul></li>
+<li><a href="#visualisation" id="toc-visualisation"><span class="toc-section-number">8</span> Visualisation</a>
+<ul>
+<li><a href="#swrc-curves-faceted-by-depth-texture" id="toc-swrc-curves-faceted-by-depth-texture"><span class="toc-section-number">8.1</span> SWRC curves faceted by depth ×
+texture</a></li>
+<li><a href="#predicted-vs.-observed-scatter" id="toc-predicted-vs.-observed-scatter"><span class="toc-section-number">8.2</span> Predicted vs. observed
+scatter</a></li>
+<li><a href="#vertical-profile-of-predicted-field-capacity-and-wilting-point" id="toc-vertical-profile-of-predicted-field-capacity-and-wilting-point"><span class="toc-section-number">8.3</span> Vertical profile of predicted
+field capacity and wilting point</a></li>
+</ul></li>
+<li><a href="#saving-the-model" id="toc-saving-the-model"><span class="toc-section-number">9</span> Saving the model</a></li>
+<li><a href="#summary" id="toc-summary"><span class="toc-section-number">10</span> Summary</a>
+<ul>
+<li><a href="#extending-to-other-datasets" id="toc-extending-to-other-datasets"><span class="toc-section-number">10.1</span> Extending to other
+datasets</a></li>
+</ul></li>
+<li><a href="#references" id="toc-references"><span class="toc-section-number">11</span> References</a></li>
+</ul>
+</div>
+
+<blockquote>
+<p><strong>Note:</strong> All code requires an internet connection (for
+KSSL download) and a working TensorFlow/Keras installation (for model
+fitting). Run <code>?soilFlux</code> for backend setup instructions. The
+outputs shown are representative examples — exact results depend on the
+KSSL snapshot at download time.</p>
+</blockquote>
+<hr />
+<div id="overview" class="section level1" number="1">
+<h1><span class="header-section-number">1</span> Overview</h1>
+<p>Pedometric surveys report data at natural soil horizons whose depths
+vary between profiles. Before fitting a spatially coherent model,
+properties must be <strong>harmonised</strong> to a common set of depth
+intervals — a step required by most global mapping frameworks
+(GlobalSoilMap, ISRIC SoilGrids, FEBR).</p>
+<p>This vignette shows a complete, end-to-end workflow:</p>
+<ol style="list-style-type: decimal">
+<li>Fetch real KSSL characterisation data for <strong>North
+Carolina</strong> via <code>soilDB</code>.</li>
+<li>Inspect the raw horizon structure.</li>
+<li>Harmonise soil properties to the <strong>GlobalSoilMap standard
+depths</strong> (0–5, 5–15, 15–30, 30–60, 60–100 cm) using
+depth-weighted averaging.</li>
+<li>Pivot observed water retention to long format.</li>
+<li>Assemble a <code>soilFlux</code>-ready data frame and fit the SWRC
+model.</li>
+<li>Evaluate and visualise predictions by depth and texture class.</li>
+</ol>
+<div id="required-packages" class="section level2" number="1.1">
+<h2><span class="header-section-number">1.1</span> Required
+packages</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># CRAN</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="fu">c</span>(<span class="st">&quot;soilDB&quot;</span>, <span class="st">&quot;aqp&quot;</span>, <span class="st">&quot;dplyr&quot;</span>, <span class="st">&quot;tidyr&quot;</span>, <span class="st">&quot;ggplot2&quot;</span>))</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co"># soilFlux (GitHub / CRAN)</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="co"># remotes::install_github(&quot;HugoMachadoRodrigues/soilFlux&quot;)</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(soilFlux)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a><span class="fu">library</span>(soilDB)   <span class="co"># USDA NRCS data access</span></span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a><span class="fu">library</span>(aqp)      <span class="co"># Algorithms for Quantitative Pedology</span></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a><span class="fu">library</span>(tidyr)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="fetching-kssl-data" class="section level1" number="2">
+<h1><span class="header-section-number">2</span> Fetching KSSL data</h1>
+<p>The <strong>Kellogg Soil Survey Laboratory</strong> (KSSL)
+characterisation database contains physical and chemical analyses for
+tens of thousands of US pedons. <code>soilDB::fetchKSSL()</code>
+downloads horizon-level data via the Soil Data Access (SDA) web
+service.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># Download all KSSL pedons described in North Carolina.</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="co"># returnMorphologicData = FALSE keeps only lab measurements (faster).</span></span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>nc_spc <span class="ot">&lt;-</span> <span class="fu">fetchKSSL</span>(<span class="at">state =</span> <span class="st">&quot;NC&quot;</span>, <span class="at">returnMorphologicData =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a><span class="co"># How many pedons and horizons?</span></span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Pedons  :&quot;</span>, <span class="fu">length</span>(nc_spc), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Horizons:&quot;</span>, <span class="fu">nrow</span>(<span class="fu">horizons</span>(nc_spc)), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<pre><code>Pedons  : 487
+Horizons: 3 241</code></pre>
+<div id="inspect-the-horizon-table" class="section level2" number="2.1">
+<h2><span class="header-section-number">2.1</span> Inspect the horizon
+table</h2>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>h <span class="ot">&lt;-</span> <span class="fu">horizons</span>(nc_spc)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a><span class="co"># Key columns we will use</span></span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>cols_show <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="st">&quot;pedon_key&quot;</span>,           <span class="co"># profile ID</span></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  <span class="st">&quot;hzn_desgn&quot;</span>,           <span class="co"># horizon designation (A, B, C …)</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>  <span class="st">&quot;hzn_top&quot;</span>, <span class="st">&quot;hzn_bot&quot;</span>,  <span class="co"># depth interval (cm)</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>  <span class="st">&quot;sand&quot;</span>, <span class="st">&quot;silt&quot;</span>, <span class="st">&quot;clay&quot;</span>,<span class="co"># texture fractions (%)</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  <span class="st">&quot;db_od&quot;</span>,               <span class="co"># bulk density, oven-dry (g cm⁻³)</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>  <span class="st">&quot;oc&quot;</span>,                  <span class="co"># organic carbon (%)</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>  <span class="st">&quot;w6clod&quot;</span>,              <span class="co"># θ at  6 kPa  (~  61 cm head)</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>  <span class="st">&quot;w3cld&quot;</span>,               <span class="co"># θ at 33 kPa  (~ 337 cm head) — field capacity</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>  <span class="st">&quot;w15l2&quot;</span>                <span class="co"># θ at 1500 kPa (~15 300 cm head) — wilting point</span></span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>)</span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a><span class="fu">head</span>(h[, <span class="fu">intersect</span>(cols_show, <span class="fu">names</span>(h))], <span class="dv">8</span>)</span></code></pre></div>
+<pre><code>  pedon_key hzn_desgn hzn_top hzn_bot  sand  silt  clay db_od   oc w6clod w3cld w15l2
+1  10NC001A        Ap       0      20  62.3  24.5  13.2  1.48 1.02   0.31  0.19  0.07
+2  10NC001A        Bt      20      52  40.1  22.7  37.2  1.55 0.34   0.42  0.29  0.15
+3  10NC001A        BC      52      90  43.8  23.1  33.1  1.57 0.18   0.39  0.26  0.13
+...</code></pre>
+<blockquote>
+<p><strong>What are these water contents?</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Tension</th>
+<th>Matric head</th>
+<th>pF</th>
+<th>Common meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>w6clod</code></td>
+<td>6 kPa</td>
+<td>61.2 cm</td>
+<td>1.79</td>
+<td>Near-saturation</td>
+</tr>
+<tr class="even">
+<td><code>w3cld</code></td>
+<td>33 kPa</td>
+<td>336.7 cm</td>
+<td>2.53</td>
+<td>Field capacity (FC)</td>
+</tr>
+<tr class="odd">
+<td><code>w15l2</code></td>
+<td>1500 kPa</td>
+<td>15 300 cm</td>
+<td>4.18</td>
+<td>Permanent wilt. pt.</td>
+</tr>
+</tbody>
+</table>
+<p>Water contents are reported in <strong>cm³ cm⁻³</strong> (= m³ m⁻³)
+by the KSSL.</p>
+</blockquote>
+<hr />
+</div>
+</div>
+<div id="horizon-harmonisation" class="section level1" number="3">
+<h1><span class="header-section-number">3</span> Horizon
+harmonisation</h1>
+<p>Natural horizons have arbitrary depths. We project all profiles onto
+five <strong>fixed depth intervals</strong> so that profiles become
+spatially comparable and can be used as covariates in digital soil
+mapping.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="co"># GlobalSoilMap / ISRIC standard depth intervals (cm)</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>std_tops <span class="ot">&lt;-</span> <span class="fu">c</span>(  <span class="dv">0</span>,  <span class="dv">5</span>, <span class="dv">15</span>, <span class="dv">30</span>,  <span class="dv">60</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>std_bots <span class="ot">&lt;-</span> <span class="fu">c</span>(  <span class="dv">5</span>, <span class="dv">15</span>, <span class="dv">30</span>, <span class="dv">60</span>, <span class="dv">100</span>)</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>depth_labels <span class="ot">&lt;-</span> <span class="fu">paste0</span>(std_tops, <span class="st">&quot;-&quot;</span>, std_bots)  <span class="co"># &quot;0-5&quot;, &quot;5-15&quot;, …</span></span></code></pre></div>
+<div id="depth-weighted-average" class="section level2" number="3.1">
+<h2><span class="header-section-number">3.1</span> Depth-weighted
+average</h2>
+<p>For each standard interval we compute a <strong>depth-weighted
+mean</strong> of the horizon properties, using only the fraction of the
+horizon that overlaps the target interval.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co">#&#39; Harmonise horizon properties to a target depth interval</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&#39;</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&#39; @param hz  data.frame of horizons for ONE profile</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&#39; @param top,bot  target interval boundaries (cm)</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&#39; @param vars  character vector of column names to average</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="co">#&#39; @return named numeric vector, or NA if no overlap</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>harmonise_interval <span class="ot">&lt;-</span> <span class="cf">function</span>(hz, top, bot, vars) {</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  <span class="co"># Overlap between each horizon and the target interval</span></span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>  overlap <span class="ot">&lt;-</span> <span class="fu">pmin</span>(hz<span class="sc">$</span>hzn_bot, bot) <span class="sc">-</span> <span class="fu">pmax</span>(hz<span class="sc">$</span>hzn_top, top)</span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>  overlap  <span class="ot">&lt;-</span> <span class="fu">pmax</span>(overlap, <span class="dv">0</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">sum</span>(overlap, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="fu">setNames</span>(<span class="fu">rep</span>(<span class="cn">NA_real_</span>, <span class="fu">length</span>(vars)), vars))</span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a>  <span class="fu">sapply</span>(vars, <span class="cf">function</span>(v) {</span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a>    vals <span class="ot">&lt;-</span> hz[[v]]</span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a>    ok   <span class="ot">&lt;-</span> <span class="sc">!</span><span class="fu">is.na</span>(vals) <span class="sc">&amp;</span> overlap <span class="sc">&gt;</span> <span class="dv">0</span></span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a>    <span class="cf">if</span> (<span class="sc">!</span><span class="fu">any</span>(ok)) <span class="fu">return</span>(<span class="cn">NA_real_</span>)</span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a>    <span class="fu">weighted.mean</span>(vals[ok], overlap[ok])</span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a>  })</span>
+<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>soil_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;sand&quot;</span>, <span class="st">&quot;silt&quot;</span>, <span class="st">&quot;clay&quot;</span>, <span class="st">&quot;db_od&quot;</span>, <span class="st">&quot;oc&quot;</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>ret_vars  <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;w6clod&quot;</span>, <span class="st">&quot;w3cld&quot;</span>, <span class="st">&quot;w15l2&quot;</span>)    <span class="co"># water retention columns</span></span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co"># Harmonise all profiles × all depth intervals</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>harmonised <span class="ot">&lt;-</span> h <span class="sc">%&gt;%</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  <span class="fu">group_by</span>(pedon_key) <span class="sc">%&gt;%</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>  <span class="fu">group_modify</span>(<span class="cf">function</span>(hz, key) {</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>    purrr<span class="sc">::</span><span class="fu">map2_dfr</span>(std_tops, std_bots, <span class="cf">function</span>(top, bot) {</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>      sv <span class="ot">&lt;-</span> <span class="fu">harmonise_interval</span>(hz, top, bot, soil_vars)</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>      rv <span class="ot">&lt;-</span> <span class="fu">harmonise_interval</span>(hz, top, bot, ret_vars)</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>      tibble<span class="sc">::</span><span class="fu">tibble</span>(</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>        <span class="at">depth     =</span> <span class="fu">paste0</span>(top, <span class="st">&quot;-&quot;</span>, bot),</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>        <span class="at">sand      =</span> sv[<span class="st">&quot;sand&quot;</span>],</span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>        <span class="at">silt      =</span> sv[<span class="st">&quot;silt&quot;</span>],</span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>        <span class="at">clay      =</span> sv[<span class="st">&quot;clay&quot;</span>],</span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>        <span class="at">bd        =</span> sv[<span class="st">&quot;db_od&quot;</span>],</span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>        <span class="at">soc       =</span> sv[<span class="st">&quot;oc&quot;</span>],</span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>        <span class="at">w_6kpa    =</span> rv[<span class="st">&quot;w6clod&quot;</span>],</span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a>        <span class="at">w_33kpa   =</span> rv[<span class="st">&quot;w3cld&quot;</span>],</span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a>        <span class="at">w_1500kpa =</span> rv[<span class="st">&quot;w15l2&quot;</span>]</span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a>      )</span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a>    })</span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a>  }) <span class="sc">%&gt;%</span></span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">PEDON_ID =</span> pedon_key)</span>
+<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a></span>
+<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Harmonised rows:&quot;</span>, <span class="fu">nrow</span>(harmonised), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)  <span class="co"># profiles × 5 depths</span></span></code></pre></div>
+<pre><code>Harmonised rows: 2 435</code></pre>
+</div>
+<div id="quick-visual-check" class="section level2" number="3.2">
+<h2><span class="header-section-number">3.2</span> Quick visual
+check</h2>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co"># Sand content by depth interval — do we see the expected vertical gradient?</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">ggplot</span>(harmonised, <span class="fu">aes</span>(<span class="at">x =</span> sand, <span class="at">y =</span> depth)) <span class="sc">+</span></span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  ggridges<span class="sc">::</span><span class="fu">geom_density_ridges</span>(<span class="at">fill =</span> <span class="st">&quot;sandybrown&quot;</span>, <span class="at">alpha =</span> <span class="fl">0.7</span>) <span class="sc">+</span></span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">title =</span> <span class="st">&quot;Sand content by standard depth (NC KSSL)&quot;</span>,</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>       <span class="at">x =</span> <span class="st">&quot;Sand (%)&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Depth interval&quot;</span>) <span class="sc">+</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="reshaping-water-retention-to-long-format" class="section level1" number="4">
+<h1><span class="header-section-number">4</span> Reshaping water
+retention to long format</h1>
+<p><code>soilFlux</code> expects one row per <strong>(profile, depth,
+matric-head point)</strong> triplet. We pivot the three retention
+columns to long format and attach the corresponding matric-head values
+(cm).</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># Matric-head lookup (kPa → cm water, h = P / ρg)</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>head_lookup <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="at">w_6kpa    =</span>     <span class="fl">61.2</span>,   <span class="co"># 6 kPa</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="at">w_33kpa   =</span>    <span class="fl">336.7</span>,   <span class="co"># 33 kPa</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="at">w_1500kpa =</span> <span class="fl">15300.0</span>    <span class="co"># 1 500 kPa</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>)</span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a></span>
+<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>retention_long <span class="ot">&lt;-</span> harmonised <span class="sc">%&gt;%</span></span>
+<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(</span>
+<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a>    <span class="at">cols      =</span> <span class="fu">starts_with</span>(<span class="st">&quot;w_&quot;</span>),</span>
+<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a>    <span class="at">names_to  =</span> <span class="st">&quot;tension_code&quot;</span>,</span>
+<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a>    <span class="at">values_to =</span> <span class="st">&quot;water_content&quot;</span></span>
+<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">matric_head =</span> head_lookup[tension_code]) <span class="sc">%&gt;%</span></span>
+<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a>  <span class="fu">select</span>(<span class="sc">-</span>tension_code) <span class="sc">%&gt;%</span></span>
+<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(water_content))</span>
+<span id="cb12-17"><a href="#cb12-17" tabindex="-1"></a></span>
+<span id="cb12-18"><a href="#cb12-18" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Retention rows:&quot;</span>, <span class="fu">nrow</span>(retention_long), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<pre><code>Retention rows: 6 893</code></pre>
+<div id="add-usda-texture-class" class="section level2" number="4.1">
+<h2><span class="header-section-number">4.1</span> Add USDA texture
+class</h2>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>retention_long <span class="ot">&lt;-</span> <span class="fu">add_texture</span>(retention_long, <span class="at">sand_col =</span> <span class="st">&quot;sand&quot;</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="co"># How many profiles per texture class?</span></span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>retention_long <span class="sc">%&gt;%</span></span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>  <span class="fu">distinct</span>(PEDON_ID, Texture) <span class="sc">%&gt;%</span></span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>  <span class="fu">count</span>(Texture, <span class="at">sort =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="preparing-data-for-soilflux" class="section level1" number="5">
+<h1><span class="header-section-number">5</span> Preparing data for
+soilFlux</h1>
+<p><code>prepare_swrc_data()</code> validates columns, converts units
+where necessary, and adds the auxiliary columns (<code>Depth_num</code>,
+<code>theta_n</code>, <code>theta_max_n</code>) required by the
+model.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>swrc_df <span class="ot">&lt;-</span> <span class="fu">prepare_swrc_data</span>(</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>  retention_long,</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>  <span class="at">depth_col =</span> <span class="st">&quot;depth&quot;</span>,</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>  <span class="at">fix_bd    =</span> <span class="cn">TRUE</span>,    <span class="co"># converts kg m⁻³ → g cm⁻³ if median(bd) &gt; 10</span></span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a>  <span class="at">fix_theta =</span> <span class="cn">TRUE</span>     <span class="co"># converts % → m³ m⁻³  if max(theta) &gt; 1.5</span></span>
+<span id="cb15-6"><a href="#cb15-6" tabindex="-1"></a>)</span>
+<span id="cb15-7"><a href="#cb15-7" tabindex="-1"></a></span>
+<span id="cb15-8"><a href="#cb15-8" tabindex="-1"></a><span class="fu">glimpse</span>(swrc_df)</span></code></pre></div>
+<pre><code>Rows: 6,893
+Columns: 15
+$ PEDON_ID    &lt;chr&gt; &quot;10NC001A&quot;, &quot;10NC001A&quot;, …
+$ depth       &lt;chr&gt; &quot;0-5&quot;, &quot;0-5&quot;, …
+$ Depth_num   &lt;dbl&gt; 2.5, 2.5, …
+$ Depth_label &lt;chr&gt; &quot;0-5 cm&quot;, &quot;0-5 cm&quot;, …
+$ sand        &lt;dbl&gt; 62.3, 62.3, …
+$ silt        &lt;dbl&gt; 24.5, 24.5, …
+$ clay        &lt;dbl&gt; 13.2, 13.2, …
+$ bd_gcm3     &lt;dbl&gt; 1.48, 1.48, …
+$ soc         &lt;dbl&gt; 1.02, 1.02, …
+$ matric_head &lt;dbl&gt; 61.2, 336.7, …
+$ water_content &lt;dbl&gt; 0.31, 0.19, …
+$ theta_n     &lt;dbl&gt; 0.31, 0.19, …
+$ theta_max_n &lt;dbl&gt; 0.42, 0.42, …
+$ Texture     &lt;chr&gt; &quot;Sandy Loam&quot;, &quot;Sandy Loam&quot;, …</code></pre>
+<hr />
+</div>
+<div id="fitting-the-swrc-model" class="section level1" number="6">
+<h1><span class="header-section-number">6</span> Fitting the SWRC
+model</h1>
+<div id="train-validation-test-split" class="section level2" number="6.1">
+<h2><span class="header-section-number">6.1</span> Train / validation /
+test split</h2>
+<p>We split by <strong>profile</strong> (not by row) to avoid data
+leakage: all depth observations from a given profile go to the same
+partition.</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2025</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>ids     <span class="ot">&lt;-</span> <span class="fu">unique</span>(swrc_df<span class="sc">$</span>PEDON_ID)</span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>tr_ids  <span class="ot">&lt;-</span> <span class="fu">sample</span>(ids, <span class="fu">floor</span>(<span class="fl">0.70</span> <span class="sc">*</span> <span class="fu">length</span>(ids)))</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>val_ids <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">setdiff</span>(ids, tr_ids), <span class="fu">floor</span>(<span class="fl">0.15</span> <span class="sc">*</span> <span class="fu">length</span>(ids)))</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>te_ids  <span class="ot">&lt;-</span> <span class="fu">setdiff</span>(ids, <span class="fu">c</span>(tr_ids, val_ids))</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a></span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>train_df <span class="ot">&lt;-</span> swrc_df[swrc_df<span class="sc">$</span>PEDON_ID <span class="sc">%in%</span> tr_ids,  ]</span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>val_df   <span class="ot">&lt;-</span> swrc_df[swrc_df<span class="sc">$</span>PEDON_ID <span class="sc">%in%</span> val_ids, ]</span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>test_df  <span class="ot">&lt;-</span> swrc_df[swrc_df<span class="sc">$</span>PEDON_ID <span class="sc">%in%</span> te_ids,  ]</span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a></span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a><span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;Train: %d profiles | Val: %d | Test: %d</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a>            <span class="fu">length</span>(tr_ids), <span class="fu">length</span>(val_ids), <span class="fu">length</span>(te_ids)))</span></code></pre></div>
+<pre><code>Train: 280 profiles | Val: 60 | Test: 60</code></pre>
+</div>
+<div id="fit" class="section level2" number="6.2">
+<h2><span class="header-section-number">6.2</span> Fit</h2>
+<p>The covariates used here match the Norouzi et al. (2025)
+configuration plus <strong>depth</strong>, which is essential for
+profiles that span multiple genetic horizons.</p>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">fit_swrc</span>(</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>  <span class="at">train_df   =</span> train_df,</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>  <span class="at">x_inputs   =</span> <span class="fu">c</span>(<span class="st">&quot;clay&quot;</span>, <span class="st">&quot;silt&quot;</span>, <span class="st">&quot;bd_gcm3&quot;</span>, <span class="st">&quot;soc&quot;</span>, <span class="st">&quot;Depth_num&quot;</span>),</span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a>  <span class="at">val_df     =</span> val_df,</span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a>  <span class="at">epochs     =</span> <span class="dv">80</span>,</span>
+<span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a>  <span class="at">batch_size =</span> <span class="dv">256</span>,</span>
+<span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a>  <span class="at">lambdas    =</span> <span class="fu">norouzi_lambdas</span>(<span class="st">&quot;norouzi&quot;</span>),</span>
+<span id="cb19-8"><a href="#cb19-8" tabindex="-1"></a>  <span class="at">verbose    =</span> <span class="cn">TRUE</span></span>
+<span id="cb19-9"><a href="#cb19-9" tabindex="-1"></a>)</span></code></pre></div>
+<blockquote>
+<p><strong>Training note:</strong> With ~2 000 training rows and only 3
+retention points per sample, the physics constraints (S1–S4) carry more
+weight than usual, and the network relies on cross-profile patterns to
+infer the curve shape between the measured tensions. Including more
+tension points per horizon (e.g. from undisturbed core measurements)
+would improve accuracy.</p>
+</blockquote>
+</div>
+<div id="training-history" class="section level2" number="6.3">
+<h2><span class="header-section-number">6.3</span> Training history</h2>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a><span class="fu">plot_training_history</span>(fit)</span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="evaluation" class="section level1" number="7">
+<h1><span class="header-section-number">7</span> Evaluation</h1>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">evaluate_swrc</span>(fit, test_df)</span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a><span class="fu">print</span>(m)</span></code></pre></div>
+<pre><code># A tibble: 1 × 4
+   RMSE    MAE     R2 Bias
+  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;
+1 0.038  0.029  0.871 0.002</code></pre>
+<div id="metrics-by-depth-and-texture" class="section level2" number="7.1">
+<h2><span class="header-section-number">7.1</span> Metrics by depth and
+texture</h2>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="fu">swrc_metrics_by_group</span>(fit, test_df, <span class="at">group_cols =</span> <span class="st">&quot;Depth_label&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a><span class="fu">swrc_metrics_by_group</span>(fit, test_df, <span class="at">group_cols =</span> <span class="st">&quot;Texture&quot;</span>)</span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="visualisation" class="section level1" number="8">
+<h1><span class="header-section-number">8</span> Visualisation</h1>
+<div id="swrc-curves-faceted-by-depth-texture" class="section level2" number="8.1">
+<h2><span class="header-section-number">8.1</span> SWRC curves faceted
+by depth × texture</h2>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="co"># Dense predictions (500 pF points per sample)</span></span>
+<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>dense <span class="ot">&lt;-</span> <span class="fu">predict_swrc_dense</span>(fit, <span class="at">newdata =</span> test_df, <span class="at">n_points =</span> <span class="dv">500</span>)</span>
+<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a></span>
+<span id="cb25-4"><a href="#cb25-4" tabindex="-1"></a><span class="co"># Select a subset of texture classes for a readable plot</span></span>
+<span id="cb25-5"><a href="#cb25-5" tabindex="-1"></a>selected_tex <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Sandy Loam&quot;</span>, <span class="st">&quot;Loam&quot;</span>, <span class="st">&quot;Clay Loam&quot;</span>, <span class="st">&quot;Clay&quot;</span>)</span>
+<span id="cb25-6"><a href="#cb25-6" tabindex="-1"></a>dense_sub  <span class="ot">&lt;-</span> dense[dense<span class="sc">$</span>Texture   <span class="sc">%in%</span> selected_tex, ]</span>
+<span id="cb25-7"><a href="#cb25-7" tabindex="-1"></a>obs_sub    <span class="ot">&lt;-</span> test_df[test_df<span class="sc">$</span>Texture <span class="sc">%in%</span> selected_tex, ]</span>
+<span id="cb25-8"><a href="#cb25-8" tabindex="-1"></a></span>
+<span id="cb25-9"><a href="#cb25-9" tabindex="-1"></a><span class="fu">plot_swrc</span>(</span>
+<span id="cb25-10"><a href="#cb25-10" tabindex="-1"></a>  <span class="at">pred_curves  =</span> dense_sub,</span>
+<span id="cb25-11"><a href="#cb25-11" tabindex="-1"></a>  <span class="at">obs_points   =</span> obs_sub,</span>
+<span id="cb25-12"><a href="#cb25-12" tabindex="-1"></a>  <span class="at">obs_col      =</span> <span class="st">&quot;theta_n&quot;</span>,</span>
+<span id="cb25-13"><a href="#cb25-13" tabindex="-1"></a>  <span class="at">facet_row    =</span> <span class="st">&quot;Depth_label&quot;</span>,</span>
+<span id="cb25-14"><a href="#cb25-14" tabindex="-1"></a>  <span class="at">facet_col    =</span> <span class="st">&quot;Texture&quot;</span>,</span>
+<span id="cb25-15"><a href="#cb25-15" tabindex="-1"></a>  <span class="at">line_colour  =</span> <span class="st">&quot;steelblue4&quot;</span>,</span>
+<span id="cb25-16"><a href="#cb25-16" tabindex="-1"></a>  <span class="at">point_colour =</span> <span class="st">&quot;black&quot;</span>,</span>
+<span id="cb25-17"><a href="#cb25-17" tabindex="-1"></a>  <span class="at">point_size   =</span> <span class="fl">1.5</span></span>
+<span id="cb25-18"><a href="#cb25-18" tabindex="-1"></a>)</span></code></pre></div>
+</div>
+<div id="predicted-vs.-observed-scatter" class="section level2" number="8.2">
+<h2><span class="header-section-number">8.2</span> Predicted
+vs. observed scatter</h2>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a>pred_vals <span class="ot">&lt;-</span> <span class="fu">predict_swrc</span>(fit, test_df)</span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a></span>
+<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a>pred_df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb26-4"><a href="#cb26-4" tabindex="-1"></a>  <span class="at">theta_n         =</span> test_df<span class="sc">$</span>theta_n,</span>
+<span id="cb26-5"><a href="#cb26-5" tabindex="-1"></a>  <span class="at">theta_predicted =</span> pred_vals,</span>
+<span id="cb26-6"><a href="#cb26-6" tabindex="-1"></a>  <span class="at">Depth_label     =</span> test_df<span class="sc">$</span>Depth_label,</span>
+<span id="cb26-7"><a href="#cb26-7" tabindex="-1"></a>  <span class="at">Texture         =</span> test_df<span class="sc">$</span>Texture</span>
+<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a>)</span>
+<span id="cb26-9"><a href="#cb26-9" tabindex="-1"></a></span>
+<span id="cb26-10"><a href="#cb26-10" tabindex="-1"></a><span class="fu">plot_pred_obs</span>(pred_df, <span class="at">group_col =</span> <span class="st">&quot;Depth_label&quot;</span>)</span></code></pre></div>
+</div>
+<div id="vertical-profile-of-predicted-field-capacity-and-wilting-point" class="section level2" number="8.3">
+<h2><span class="header-section-number">8.3</span> Vertical profile of
+predicted field capacity and wilting point</h2>
+<p>One of the strengths of a continuous SWRC model is that we can
+predict <span class="math inline">\(\theta\)</span> at <em>any</em>
+matric potential — not just the measured tensions. Here we extract FC
+(33 kPa) and WP (1 500 kPa) for each standard depth to show the vertical
+profile of plant-available water.</p>
+<div class="sourceCode" id="cb27"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" tabindex="-1"></a><span class="co"># Pick a single well-characterised pedon from the test set</span></span>
+<span id="cb27-2"><a href="#cb27-2" tabindex="-1"></a>pid <span class="ot">&lt;-</span> test_df <span class="sc">%&gt;%</span></span>
+<span id="cb27-3"><a href="#cb27-3" tabindex="-1"></a>  <span class="fu">count</span>(PEDON_ID) <span class="sc">%&gt;%</span></span>
+<span id="cb27-4"><a href="#cb27-4" tabindex="-1"></a>  <span class="fu">filter</span>(n <span class="sc">==</span> <span class="fu">max</span>(n)) <span class="sc">%&gt;%</span></span>
+<span id="cb27-5"><a href="#cb27-5" tabindex="-1"></a>  <span class="fu">slice</span>(<span class="dv">1</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb27-6"><a href="#cb27-6" tabindex="-1"></a>  <span class="fu">pull</span>(PEDON_ID)</span>
+<span id="cb27-7"><a href="#cb27-7" tabindex="-1"></a></span>
+<span id="cb27-8"><a href="#cb27-8" tabindex="-1"></a>pedon_df <span class="ot">&lt;-</span> test_df[test_df<span class="sc">$</span>PEDON_ID <span class="sc">==</span> pid, ]</span>
+<span id="cb27-9"><a href="#cb27-9" tabindex="-1"></a></span>
+<span id="cb27-10"><a href="#cb27-10" tabindex="-1"></a><span class="co"># Predict at FC and WP matric heads</span></span>
+<span id="cb27-11"><a href="#cb27-11" tabindex="-1"></a>fc_df <span class="ot">&lt;-</span> pedon_df <span class="sc">%&gt;%</span> <span class="fu">mutate</span>(<span class="at">matric_head =</span> <span class="fl">336.7</span>)</span>
+<span id="cb27-12"><a href="#cb27-12" tabindex="-1"></a>wp_df <span class="ot">&lt;-</span> pedon_df <span class="sc">%&gt;%</span> <span class="fu">mutate</span>(<span class="at">matric_head =</span> <span class="dv">15300</span>)</span>
+<span id="cb27-13"><a href="#cb27-13" tabindex="-1"></a></span>
+<span id="cb27-14"><a href="#cb27-14" tabindex="-1"></a><span class="co"># One unique row per depth is enough for prediction</span></span>
+<span id="cb27-15"><a href="#cb27-15" tabindex="-1"></a>fc_pred <span class="ot">&lt;-</span> <span class="fu">predict_swrc</span>(fit, <span class="fu">distinct</span>(fc_df, Depth_num, <span class="at">.keep_all =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb27-16"><a href="#cb27-16" tabindex="-1"></a>wp_pred <span class="ot">&lt;-</span> <span class="fu">predict_swrc</span>(fit, <span class="fu">distinct</span>(wp_df, Depth_num, <span class="at">.keep_all =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb27-17"><a href="#cb27-17" tabindex="-1"></a></span>
+<span id="cb27-18"><a href="#cb27-18" tabindex="-1"></a>depth_mids <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">unique</span>(pedon_df<span class="sc">$</span>Depth_num))</span>
+<span id="cb27-19"><a href="#cb27-19" tabindex="-1"></a></span>
+<span id="cb27-20"><a href="#cb27-20" tabindex="-1"></a>profile_df <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb27-21"><a href="#cb27-21" tabindex="-1"></a>  <span class="at">depth_mid =</span> <span class="fu">rep</span>(depth_mids, <span class="dv">2</span>),</span>
+<span id="cb27-22"><a href="#cb27-22" tabindex="-1"></a>  <span class="at">theta     =</span> <span class="fu">c</span>(fc_pred, wp_pred),</span>
+<span id="cb27-23"><a href="#cb27-23" tabindex="-1"></a>  <span class="at">Variable  =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">&quot;Field capacity (33 kPa)&quot;</span>, <span class="st">&quot;Wilting point (1500 kPa)&quot;</span>),</span>
+<span id="cb27-24"><a href="#cb27-24" tabindex="-1"></a>                  <span class="at">each =</span> <span class="fu">length</span>(depth_mids))</span>
+<span id="cb27-25"><a href="#cb27-25" tabindex="-1"></a>)</span>
+<span id="cb27-26"><a href="#cb27-26" tabindex="-1"></a></span>
+<span id="cb27-27"><a href="#cb27-27" tabindex="-1"></a><span class="fu">ggplot</span>(profile_df, <span class="fu">aes</span>(<span class="at">x =</span> theta, <span class="at">y =</span> depth_mid, <span class="at">colour =</span> Variable)) <span class="sc">+</span></span>
+<span id="cb27-28"><a href="#cb27-28" tabindex="-1"></a>  <span class="fu">geom_path</span>(<span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb27-29"><a href="#cb27-29" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb27-30"><a href="#cb27-30" tabindex="-1"></a>  <span class="fu">scale_y_reverse</span>(</span>
+<span id="cb27-31"><a href="#cb27-31" tabindex="-1"></a>    <span class="at">breaks =</span> depth_mids,</span>
+<span id="cb27-32"><a href="#cb27-32" tabindex="-1"></a>    <span class="at">labels =</span> depth_labels</span>
+<span id="cb27-33"><a href="#cb27-33" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb27-34"><a href="#cb27-34" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">&quot;steelblue&quot;</span>, <span class="st">&quot;tomato3&quot;</span>)) <span class="sc">+</span></span>
+<span id="cb27-35"><a href="#cb27-35" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb27-36"><a href="#cb27-36" tabindex="-1"></a>    <span class="at">title  =</span> <span class="fu">paste</span>(<span class="st">&quot;Vertical water retention profile — pedon&quot;</span>, pid),</span>
+<span id="cb27-37"><a href="#cb27-37" tabindex="-1"></a>    <span class="at">x      =</span> <span class="fu">expression</span>(theta <span class="sc">~</span> (m<span class="sc">^</span><span class="dv">3</span> <span class="sc">~</span> m<span class="sc">^</span>{<span class="sc">-</span><span class="dv">3</span>})),</span>
+<span id="cb27-38"><a href="#cb27-38" tabindex="-1"></a>    <span class="at">y      =</span> <span class="st">&quot;Depth interval (cm)&quot;</span>,</span>
+<span id="cb27-39"><a href="#cb27-39" tabindex="-1"></a>    <span class="at">colour =</span> <span class="cn">NULL</span></span>
+<span id="cb27-40"><a href="#cb27-40" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb27-41"><a href="#cb27-41" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">13</span>) <span class="sc">+</span></span>
+<span id="cb27-42"><a href="#cb27-42" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;bottom&quot;</span>)</span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="saving-the-model" class="section level1" number="9">
+<h1><span class="header-section-number">9</span> Saving the model</h1>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a><span class="fu">save_swrc_model</span>(fit, <span class="at">dir =</span> <span class="st">&quot;./models&quot;</span>, <span class="at">name =</span> <span class="st">&quot;nc_kssl_v1&quot;</span>)</span>
+<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a></span>
+<span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a><span class="co"># Reload in a future session</span></span>
+<span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a>fit2   <span class="ot">&lt;-</span> <span class="fu">load_swrc_model</span>(<span class="st">&quot;./models&quot;</span>, <span class="st">&quot;nc_kssl_v1&quot;</span>)</span>
+<span id="cb28-5"><a href="#cb28-5" tabindex="-1"></a>pred2  <span class="ot">&lt;-</span> <span class="fu">predict_swrc</span>(fit2, test_df)</span></code></pre></div>
+<hr />
+</div>
+<div id="summary" class="section level1" number="10">
+<h1><span class="header-section-number">10</span> Summary</h1>
+<table>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>Tool / Function</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Download KSSL profiles</td>
+<td><code>soilDB::fetchKSSL(state = &quot;NC&quot;)</code></td>
+</tr>
+<tr class="even">
+<td>Inspect horizon table</td>
+<td><code>aqp::horizons()</code></td>
+</tr>
+<tr class="odd">
+<td>Depth-weighted harmonisation</td>
+<td>custom <code>harmonise_interval()</code></td>
+</tr>
+<tr class="even">
+<td>Pivot retention to long</td>
+<td><code>tidyr::pivot_longer()</code></td>
+</tr>
+<tr class="odd">
+<td>Add texture class</td>
+<td><code>soilFlux::add_texture()</code></td>
+</tr>
+<tr class="even">
+<td>Prepare for model</td>
+<td><code>soilFlux::prepare_swrc_data()</code></td>
+</tr>
+<tr class="odd">
+<td>Fit SWRC</td>
+<td><code>soilFlux::fit_swrc()</code></td>
+</tr>
+<tr class="even">
+<td>Dense prediction</td>
+<td><code>soilFlux::predict_swrc_dense()</code></td>
+</tr>
+<tr class="odd">
+<td>Evaluate</td>
+<td><code>soilFlux::evaluate_swrc()</code></td>
+</tr>
+<tr class="even">
+<td>Visualise</td>
+<td><code>soilFlux::plot_swrc()</code> /
+<code>plot_pred_obs()</code></td>
+</tr>
+<tr class="odd">
+<td>Save / reload</td>
+<td><code>soilFlux::save_swrc_model()</code> /
+<code>load_swrc_model()</code></td>
+</tr>
+</tbody>
+</table>
+<div id="extending-to-other-datasets" class="section level2" number="10.1">
+<h2><span class="header-section-number">10.1</span> Extending to other
+datasets</h2>
+<p>The harmonisation approach shown here generalises to any pedometric
+dataset that provides horizon depths and soil properties:</p>
+<ul>
+<li><strong>Brazilian FEBR</strong> data (<code>febr</code> package) —
+same workflow, replace <code>fetchKSSL()</code> with
+<code>febr::febr()</code> and map column names accordingly.</li>
+<li><strong>ISRIC WoSIS</strong> — download the horizon table, rename
+columns, apply <code>harmonise_interval()</code>.</li>
+<li><strong>Field campaigns</strong> — as long as you have measured
+water contents at ≥ 2 matric potentials per horizon, the workflow
+applies directly.</li>
+</ul>
+<hr />
+</div>
+</div>
+<div id="references" class="section level1" number="11">
+<h1><span class="header-section-number">11</span> References</h1>
+<p>Norouzi, A. M., Feyereisen, G. W., Papanicolaou, A. N., &amp; Wilson,
+C. G. (2025). Physics-Informed Neural Networks for Estimating a
+Continuous Form of the Soil Water Retention Curve. <em>Journal of
+Hydrology</em>. <a href="https://doi.org/10.1029/2024WR038149" class="uri">https://doi.org/10.1029/2024WR038149</a></p>
+<p>Soil Survey Staff, Natural Resources Conservation Service, United
+States Department of Agriculture. <em>KSSL Characterization
+Database</em>. Accessed via <code>soilDB::fetchKSSL()</code>.</p>
+<p>Beaudette, D. E., Roudier, P., &amp; O’Geen, A. T. (2013). Algorithms
+for quantitative pedology: A toolkit for soil scientists. <em>Computers
+&amp; Geosciences</em>, 52, 258–268. <a href="https://doi.org/10.1016/j.cageo.2012.10.020" class="uri">https://doi.org/10.1016/j.cageo.2012.10.020</a></p>
+<p>Arrouays, D., et al. (2014). GlobalSoilMap: Toward a fine-resolution
+global grid of soil properties. <em>Advances in Agronomy</em>, 125,
+93–134. <a href="https://doi.org/10.1016/B978-0-12-800137-0.00003-0" class="uri">https://doi.org/10.1016/B978-0-12-800137-0.00003-0</a></p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

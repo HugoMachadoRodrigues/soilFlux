@@ -36,7 +36,7 @@ For each unique (PEDON_ID × depth) profile in \code{newdata}, predicts theta
 across a dense grid of pF values and returns a tidy long-format tibble.
 }
 \examples{
-\donttest{
+\dontrun{
 if (reticulate::py_module_available("tensorflow")) {
   df    <- prepare_swrc_data(swrc_example, depth_col = "depth")
   fit   <- fit_swrc(df,

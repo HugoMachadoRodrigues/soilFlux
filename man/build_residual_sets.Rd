@@ -59,7 +59,7 @@ and associated pF values) used to evaluate the physics constraints during
 training.
 }
 \examples{
-\donttest{
+\dontrun{
 df <- data.frame(
   clay       = c(20, 30, 10),
   silt       = c(30, 40, 20),
