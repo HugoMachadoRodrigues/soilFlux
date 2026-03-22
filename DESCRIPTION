@@ -55,6 +55,7 @@ Suggests:
     aqp,
     mpspline2,
     ggridges
+Config/Needs/website: mpspline2
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 URL: https://github.com/HugoMachadoRodrigues/soilFlux, https://hugomachadorodrigues.github.io/soilFlux/
