@@ -7,5 +7,5 @@
 
 ### Tutorials
 
-- [Pedometric Workflow: KSSL Data, Horizon Harmonisation, and SWRC
+- [Pedometric Workflow: KSSL Data, Spline Harmonisation, and SWRC
   Fitting](https://hugomachadorodrigues.github.io/soilFlux/articles/pedometric-workflow.md):

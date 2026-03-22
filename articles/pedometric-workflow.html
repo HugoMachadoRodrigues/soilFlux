@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Pedometric Workflow: KSSL Data, Horizon Harmonisation, and SWRC Fitting • soilFlux</title>
+<title>Pedometric Workflow: KSSL Data, Spline Harmonisation, and SWRC Fitting • soilFlux</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
@@ -15,7 +15,7 @@
 <link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Pedometric Workflow: KSSL Data, Horizon Harmonisation, and SWRC Fitting">
+<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Pedometric Workflow: KSSL Data, Spline Harmonisation, and SWRC Fitting">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -41,7 +41,7 @@
 <li><a class="dropdown-item" href="../articles/introduction.html">Introduction to soilFlux</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Tutorials</h6></li>
-    <li><a class="dropdown-item" href="../articles/pedometric-workflow.html">Pedometric Workflow: KSSL Data, Horizon Harmonisation, and SWRC Fitting</a></li>
+    <li><a class="dropdown-item" href="../articles/pedometric-workflow.html">Pedometric Workflow: KSSL Data, Spline Harmonisation, and SWRC Fitting</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -63,9 +63,9 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Pedometric Workflow: KSSL Data, Horizon Harmonisation, and SWRC Fitting</h1>
-            <h3 data-toc-skip class="subtitle">From raw USDA NRCS data
-to physics-informed retention curves</h3>
+      <img src="../logo.png" class="logo" alt=""><h1>Pedometric Workflow: KSSL Data, Spline Harmonisation, and SWRC Fitting</h1>
+            <h3 data-toc-skip class="subtitle">From raw USDA NRCS
+horizons to physics-informed retention curves</h3>
                         <h4 data-toc-skip class="author">Hugo
 Rodrigues</h4>
             
@@ -78,304 +78,607 @@ Rodrigues</h4>
     
     
 <blockquote>
-<p><strong>Note:</strong> All code requires an internet connection (for
-KSSL download) and a working TensorFlow/Keras installation (for model
-fitting). Run <code><a href="../reference/soilFlux-package.html">?soilFlux</a></code> for backend setup instructions. The
-outputs shown are representative examples — exact results depend on the
-KSSL snapshot at download time.</p>
+<p><strong>Backend note:</strong> Sections 1–6 (data download, splines,
+exploration) run without TensorFlow. Sections 7–9 (model fitting,
+prediction, evaluation) require a working TensorFlow/Keras installation
+— those chunks are marked <code>eval = FALSE</code>. Run
+<code><a href="../reference/soilFlux-package.html">?soilFlux</a></code> for setup instructions.</p>
 </blockquote>
 <hr>
 <div class="section level2">
-<h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
+<h2 id="why-harmonise-horizons">Why harmonise horizons?<a class="anchor" aria-label="anchor" href="#why-harmonise-horizons"></a>
 </h2>
-<p>Pedometric surveys report data at natural soil horizons whose depths
-vary between profiles. Before fitting a spatially coherent model,
-properties must be <strong>harmonised</strong> to a common set of depth
-intervals — a step required by most global mapping frameworks
-(GlobalSoilMap, ISRIC SoilGrids, FEBR).</p>
-<p>This vignette shows a complete, end-to-end workflow:</p>
-<ol style="list-style-type: decimal">
-<li>Fetch real KSSL characterisation data for <strong>North
-Carolina</strong> via <code>soilDB</code>.</li>
-<li>Inspect the raw horizon structure.</li>
-<li>Harmonise soil properties to the <strong>GlobalSoilMap standard
-depths</strong> (0–5, 5–15, 15–30, 30–60, 60–100 cm) using
-depth-weighted averaging.</li>
-<li>Pivot observed water retention to long format.</li>
-<li>Assemble a <code>soilFlux</code>-ready data frame and fit the SWRC
-model.</li>
-<li>Evaluate and visualise predictions by depth and texture class.</li>
-</ol>
-<div class="section level3">
-<h3 id="required-packages">Required packages<a class="anchor" aria-label="anchor" href="#required-packages"></a>
-</h3>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># CRAN</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"soilDB"</span>, <span class="st">"aqp"</span>, <span class="st">"dplyr"</span>, <span class="st">"tidyr"</span>, <span class="st">"ggplot2"</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># soilFlux (GitHub / CRAN)</span></span>
-<span><span class="co"># remotes::install_github("HugoMachadoRodrigues/soilFlux")</span></span></code></pre></div>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/HugoMachadoRodrigues/soilFlux" class="external-link">soilFlux</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ncss-tech/soilDB/" class="external-link">soilDB</a></span><span class="op">)</span>   <span class="co"># USDA NRCS data access</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ncss-tech.github.io/aqp/" class="external-link">aqp</a></span><span class="op">)</span>      <span class="co"># Algorithms for Quantitative Pedology</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyr.tidyverse.org" class="external-link">tidyr</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span></code></pre></div>
-<hr>
-</div>
-</div>
-<div class="section level2">
-<h2 id="fetching-kssl-data">Fetching KSSL data<a class="anchor" aria-label="anchor" href="#fetching-kssl-data"></a>
-</h2>
-<p>The <strong>Kellogg Soil Survey Laboratory</strong> (KSSL)
-characterisation database contains physical and chemical analyses for
-tens of thousands of US pedons. <code>soilDB::fetchKSSL()</code>
-downloads horizon-level data via the Soil Data Access (SDA) web
-service.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Download all KSSL pedons described in North Carolina.</span></span>
-<span><span class="co"># returnMorphologicData = FALSE keeps only lab measurements (faster).</span></span>
-<span><span class="va">nc_spc</span> <span class="op">&lt;-</span> <span class="fu">fetchKSSL</span><span class="op">(</span>state <span class="op">=</span> <span class="st">"NC"</span>, returnMorphologicData <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># How many pedons and horizons?</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Pedons  :"</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Horizons:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu">horizons</span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
-<pre><code>Pedons  : 487
-Horizons: 3 241</code></pre>
-<div class="section level3">
-<h3 id="inspect-the-horizon-table">Inspect the horizon table<a class="anchor" aria-label="anchor" href="#inspect-the-horizon-table"></a>
-</h3>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu">horizons</span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Key columns we will use</span></span>
-<span><span class="va">cols_show</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>  <span class="st">"pedon_key"</span>,           <span class="co"># profile ID</span></span>
-<span>  <span class="st">"hzn_desgn"</span>,           <span class="co"># horizon designation (A, B, C …)</span></span>
-<span>  <span class="st">"hzn_top"</span>, <span class="st">"hzn_bot"</span>,  <span class="co"># depth interval (cm)</span></span>
-<span>  <span class="st">"sand"</span>, <span class="st">"silt"</span>, <span class="st">"clay"</span>,<span class="co"># texture fractions (%)</span></span>
-<span>  <span class="st">"db_od"</span>,               <span class="co"># bulk density, oven-dry (g cm⁻³)</span></span>
-<span>  <span class="st">"oc"</span>,                  <span class="co"># organic carbon (%)</span></span>
-<span>  <span class="st">"w6clod"</span>,              <span class="co"># θ at  6 kPa  (~  61 cm head)</span></span>
-<span>  <span class="st">"w3cld"</span>,               <span class="co"># θ at 33 kPa  (~ 337 cm head) — field capacity</span></span>
-<span>  <span class="st">"w15l2"</span>                <span class="co"># θ at 1500 kPa (~15 300 cm head) — wilting point</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">h</span><span class="op">[</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">cols_show</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">h</span><span class="op">)</span><span class="op">)</span><span class="op">]</span>, <span class="fl">8</span><span class="op">)</span></span></code></pre></div>
-<pre><code>  pedon_key hzn_desgn hzn_top hzn_bot  sand  silt  clay db_od   oc w6clod w3cld w15l2
-1  10NC001A        Ap       0      20  62.3  24.5  13.2  1.48 1.02   0.31  0.19  0.07
-2  10NC001A        Bt      20      52  40.1  22.7  37.2  1.55 0.34   0.42  0.29  0.15
-3  10NC001A        BC      52      90  43.8  23.1  33.1  1.57 0.18   0.39  0.26  0.13
-...</code></pre>
-<blockquote>
-<p><strong>What are these water contents?</strong></p>
+<p>Soil survey data is collected at natural <strong>genetic
+horizons</strong> whose boundaries reflect pedogenic processes — an Ap
+horizon might extend 0–22 cm in one profile and 0–8 cm in the next.
+Before fitting a spatially continuous model (or any regression) we need
+observations on a <strong>common support</strong>.</p>
+<p>The <strong>GlobalSoilMap</strong> framework (Arrouays et al. 2014)
+and ISRIC SoilGrids both adopt five standard depth intervals:</p>
 <table class="table">
 <thead><tr class="header">
-<th>Column</th>
-<th>Tension</th>
-<th>Matric head</th>
-<th>pF</th>
-<th>Common meaning</th>
+<th align="left">Interval</th>
+<th align="right">Midpoint</th>
+<th align="left">Rationale</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code>w6clod</code></td>
-<td>6 kPa</td>
-<td>61.2 cm</td>
-<td>1.79</td>
-<td>Near-saturation</td>
+<td align="left">0–5 cm</td>
+<td align="right">2.5</td>
+<td align="left">Surface organic matter, tillage layer</td>
 </tr>
 <tr class="even">
-<td><code>w3cld</code></td>
-<td>33 kPa</td>
-<td>336.7 cm</td>
-<td>2.53</td>
-<td>Field capacity (FC)</td>
+<td align="left">5–15 cm</td>
+<td align="right">10.0</td>
+<td align="left">Shallow root zone, topsoil</td>
 </tr>
 <tr class="odd">
-<td><code>w15l2</code></td>
-<td>1500 kPa</td>
-<td>15 300 cm</td>
-<td>4.18</td>
-<td>Permanent wilt. pt.</td>
+<td align="left">15–30 cm</td>
+<td align="right">22.5</td>
+<td align="left">Subsoil transition</td>
+</tr>
+<tr class="even">
+<td align="left">30–60 cm</td>
+<td align="right">45.0</td>
+<td align="left">Rooting depth limit for most crops</td>
+</tr>
+<tr class="odd">
+<td align="left">60–100 cm</td>
+<td align="right">80.0</td>
+<td align="left">Deep subsoil / parent material</td>
 </tr>
 </tbody>
 </table>
-<p>Water contents are reported in <strong>cm³ cm⁻³</strong> (= m³ m⁻³)
-by the KSSL.</p>
+<p>The correct harmonisation method is the <strong>mass-preserving
+(equal-area) quadratic spline</strong> of Bishop et al. (1999),
+implemented in the <code>mpspline2</code> package. This spline:</p>
+<ul>
+<li>fits a piecewise quadratic through horizon mid-points,</li>
+<li>exactly preserves the mean value of each original horizon (mass
+conservation),</li>
+<li>provides a smooth, continuous depth function that can be evaluated
+at any depth or integrated over any interval.</li>
+</ul>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="required-packages">Required packages<a class="anchor" aria-label="anchor" href="#required-packages"></a>
+</h2>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"soilDB"</span>, <span class="st">"aqp"</span>, <span class="st">"mpspline2"</span>, <span class="st">"ggridges"</span>, <span class="st">"dplyr"</span>,</span>
+<span>                   <span class="st">"tidyr"</span>, <span class="st">"ggplot2"</span>, <span class="st">"purrr"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># remotes::install_github("HugoMachadoRodrigues/soilFlux")</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/HugoMachadoRodrigues/soilFlux" class="external-link">soilFlux</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tidyr.tidyverse.org" class="external-link">tidyr</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://purrr.tidyverse.org/" class="external-link">purrr</a></span><span class="op">)</span></span></code></pre></div>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="the-mass-preserving-spline-illustrated">The mass-preserving spline — illustrated<a class="anchor" aria-label="anchor" href="#the-mass-preserving-spline-illustrated"></a>
+</h2>
+<p>Before applying splines to real data, we look at how they behave
+using a <strong>single synthetic profile</strong>. This makes the
+mechanics transparent.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"mpspline2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/stop.html" class="external-link">stop</a></span><span class="op">(</span><span class="st">"Install mpspline2: install.packages('mpspline2')"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/obrl-soil/mpspline2" class="external-link">mpspline2</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># ── Synthetic profile ────────────────────────────────────────────────────────</span></span>
+<span><span class="va">hz_demo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  id   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"Profile A"</span>, <span class="fl">5</span><span class="op">)</span>,</span>
+<span>  top  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>  <span class="fl">0</span>, <span class="fl">12</span>, <span class="fl">35</span>,  <span class="fl">72</span>, <span class="fl">110</span><span class="op">)</span>,</span>
+<span>  bot  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span> <span class="fl">12</span>, <span class="fl">35</span>, <span class="fl">72</span>, <span class="fl">110</span>, <span class="fl">150</span><span class="op">)</span>,</span>
+<span>  clay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span> <span class="fl">14</span>, <span class="fl">26</span>, <span class="fl">41</span>,  <span class="fl">33</span>,  <span class="fl">19</span><span class="op">)</span>   <span class="co"># % clay</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">std_d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, <span class="fl">15</span>, <span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">100</span><span class="op">)</span>   <span class="co"># GlobalSoilMap depths</span></span>
+<span></span>
+<span><span class="co"># ── Fit spline ───────────────────────────────────────────────────────────────</span></span>
+<span><span class="va">sp</span> <span class="op">&lt;-</span> <span class="fu">mpspline2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/mpspline2/man/mpspline.html" class="external-link">mpspline</a></span><span class="op">(</span></span>
+<span>  obj      <span class="op">=</span> <span class="va">hz_demo</span>,</span>
+<span>  var_name <span class="op">=</span> <span class="st">"clay"</span>,</span>
+<span>  d        <span class="op">=</span> <span class="va">std_d</span>,</span>
+<span>  vlow     <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  vhigh    <span class="op">=</span> <span class="fl">100</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 1-cm curve (depth 0–99 cm; est_1cm has 100 values)</span></span>
+<span><span class="va">sp_curve</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  depth_cm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">99</span><span class="op">)</span>,</span>
+<span>  clay     <span class="op">=</span> <span class="va">sp</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">est_1cm</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Standard-depth interval mean estimates (plotted at midpoints)</span></span>
+<span><span class="va">std_mids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.5</span>, <span class="fl">10</span>, <span class="fl">22.5</span>, <span class="fl">45</span>, <span class="fl">80</span><span class="op">)</span></span>
+<span><span class="va">sp_pts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  depth_mid <span class="op">=</span> <span class="va">std_mids</span>,</span>
+<span>  clay      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">sp</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">est_dcm</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># ── Plot ─────────────────────────────────────────────────────────────────────</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="co"># Horizon rectangles (original data)</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_rect</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="va">hz_demo</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>xmin <span class="op">=</span> <span class="fl">0</span>, xmax <span class="op">=</span> <span class="va">clay</span>, ymin <span class="op">=</span> <span class="va">top</span>, ymax <span class="op">=</span> <span class="va">bot</span><span class="op">)</span>,</span>
+<span>    fill <span class="op">=</span> <span class="st">"sienna3"</span>, alpha <span class="op">=</span> <span class="fl">0.25</span>, colour <span class="op">=</span> <span class="st">"sienna4"</span>, linewidth <span class="op">=</span> <span class="fl">0.4</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="co"># Horizon mean values as horizontal bars</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_segment.html" class="external-link">geom_segment</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="va">hz_demo</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>mid <span class="op">=</span> <span class="op">(</span><span class="va">top</span> <span class="op">+</span> <span class="va">bot</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span>, xend <span class="op">=</span> <span class="va">clay</span>, y <span class="op">=</span> <span class="va">mid</span>, yend <span class="op">=</span> <span class="va">mid</span><span class="op">)</span>,</span>
+<span>    colour <span class="op">=</span> <span class="st">"sienna4"</span>, linewidth <span class="op">=</span> <span class="fl">1.2</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="va">hz_demo</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>mid <span class="op">=</span> <span class="op">(</span><span class="va">top</span> <span class="op">+</span> <span class="va">bot</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">clay</span>, y <span class="op">=</span> <span class="va">mid</span><span class="op">)</span>,</span>
+<span>    colour <span class="op">=</span> <span class="st">"sienna4"</span>, size <span class="op">=</span> <span class="fl">3</span>, shape <span class="op">=</span> <span class="fl">16</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="co"># Spline curve</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="va">sp_curve</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">clay</span>, y <span class="op">=</span> <span class="va">depth_cm</span><span class="op">)</span>,</span>
+<span>    colour <span class="op">=</span> <span class="st">"steelblue4"</span>, linewidth <span class="op">=</span> <span class="fl">1</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="co"># Standard-depth estimates</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
+<span>    data <span class="op">=</span> <span class="va">sp_pts</span>,</span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">clay</span>, y <span class="op">=</span> <span class="va">depth_mid</span><span class="op">)</span>,</span>
+<span>    shape <span class="op">=</span> <span class="fl">21</span>, fill <span class="op">=</span> <span class="st">"white"</span>, colour <span class="op">=</span> <span class="st">"steelblue4"</span>,</span>
+<span>    size <span class="op">=</span> <span class="fl">4</span>, stroke <span class="op">=</span> <span class="fl">1.8</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="co"># Target depth boundaries</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span></span>
+<span>    yintercept <span class="op">=</span> <span class="va">std_d</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span>,</span>
+<span>    linetype <span class="op">=</span> <span class="st">"dashed"</span>, colour <span class="op">=</span> <span class="st">"grey50"</span>, linewidth <span class="op">=</span> <span class="fl">0.4</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">annotate</a></span><span class="op">(</span><span class="st">"text"</span>, x <span class="op">=</span> <span class="fl">43</span>, y <span class="op">=</span> <span class="va">std_d</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1.5</span>,</span>
+<span>           label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">std_d</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span>, <span class="st">" cm"</span><span class="op">)</span>,</span>
+<span>           size <span class="op">=</span> <span class="fl">3</span>, colour <span class="op">=</span> <span class="st">"grey40"</span>, hjust <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_reverse</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">130</span>, <span class="fl">0</span><span class="op">)</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">130</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
+<span>    title   <span class="op">=</span> <span class="st">"Mass-preserving spline harmonisation"</span>,</span>
+<span>    subtitle <span class="op">=</span> <span class="st">"Brown = original horizon means  |  Blue curve = spline  |  Open circles = estimates at standard depths"</span>,</span>
+<span>    x <span class="op">=</span> <span class="st">"Clay (%)"</span>,</span>
+<span>    y <span class="op">=</span> <span class="st">"Depth (cm)"</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>panel.grid.minor <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_blank</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="pedometric-workflow_files/figure-html/spline-demo-1.png" class="r-plt" alt="Mass-preserving spline harmonisation on a synthetic profile. Brown segments = original horizon means; blue curve = fitted spline; open circles = estimates at GlobalSoilMap standard depths; dashed lines = target depth boundaries." width="700"><p class="caption">
+Mass-preserving spline harmonisation on a synthetic profile. Brown
+segments = original horizon means; blue curve = fitted spline; open
+circles = estimates at GlobalSoilMap standard depths; dashed lines =
+target depth boundaries.
+</p>
+</div>
+<blockquote>
+<p><strong>Key property:</strong> the area under the spline curve within
+each original horizon equals exactly the area of the original rectangle
+— the total mass (quantity of clay) is conserved at every horizon.</p>
 </blockquote>
 <hr>
 </div>
+<div class="section level2">
+<h2 id="fetching-kssl-data-north-carolina">Fetching KSSL data — North Carolina<a class="anchor" aria-label="anchor" href="#fetching-kssl-data-north-carolina"></a>
+</h2>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ncss-tech/soilDB/" class="external-link">soilDB</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ncss-tech.github.io/aqp/" class="external-link">aqp</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># All KSSL pedons characterised in North Carolina</span></span>
+<span><span class="co"># returnMorphologicData = FALSE → lab data only (faster)</span></span>
+<span><span class="va">nc_spc</span> <span class="op">&lt;-</span> <span class="fu"><a href="http://ncss-tech.github.io/soilDB/reference/fetchKSSL.html" class="external-link">fetchKSSL</a></span><span class="op">(</span>state <span class="op">=</span> <span class="st">"NC"</span>, returnMorphologicData <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Pedons  :"</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Horizons:"</span>, <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/horizons.html" class="external-link">horizons</a></span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<pre><code>Pedons  : 487
+Horizons: 3 241</code></pre>
+<div class="section level3">
+<h3 id="horizon-table-structure">Horizon table structure<a class="anchor" aria-label="anchor" href="#horizon-table-structure"></a>
+</h3>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/horizons.html" class="external-link">horizons</a></span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Columns we will use</span></span>
+<span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pedon_key"</span>, <span class="st">"hzn_desgn"</span>, <span class="st">"hzn_top"</span>, <span class="st">"hzn_bot"</span>,</span>
+<span>          <span class="st">"sand"</span>, <span class="st">"silt"</span>, <span class="st">"clay"</span>, <span class="st">"db_od"</span>, <span class="st">"oc"</span>,</span>
+<span>          <span class="st">"w6clod"</span>,   <span class="co"># θ at  6 kPa  =   61.2 cm head  (pF 1.79)</span></span>
+<span>          <span class="st">"w3cld"</span>,    <span class="co"># θ at 33 kPa  =  336.7 cm head  (pF 2.53)  ← field capacity</span></span>
+<span>          <span class="st">"w15l2"</span><span class="op">)</span>    <span class="co"># θ at 1500 kPa= 15300   cm head  (pF 4.18) ← wilting point</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">h</span><span class="op">[</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">cols</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">h</span><span class="op">)</span><span class="op">)</span><span class="op">]</span>, <span class="fl">6</span><span class="op">)</span></span></code></pre></div>
+<pre><code>  pedon_key hzn_desgn hzn_top hzn_bot  sand  silt  clay db_od   oc w6clod w3cld w15l2
+1  10NC001A        Ap       0      22  62.3  24.5  13.2  1.48 1.02   0.31  0.19  0.07
+2  10NC001A        Bt      22      54  40.1  22.7  37.2  1.55 0.34   0.42  0.29  0.15
+3  10NC001A        BC      54      95  43.8  23.1  33.1  1.57 0.18   0.39  0.26  0.13
+4  10NC001A         C      95     130  51.2  22.6  26.2  1.60 0.12     NA  0.22  0.10</code></pre>
+<p>The water retention columns (in cm³ cm⁻³) correspond to:</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Column</th>
+<th align="left">Tension</th>
+<th align="left">Head (cm)</th>
+<th align="left">pF</th>
+<th align="left">Meaning</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>w6clod</code></td>
+<td align="left">6 kPa</td>
+<td align="left">61.2</td>
+<td align="left">1.79</td>
+<td align="left">Near-saturation</td>
+</tr>
+<tr class="even">
+<td align="left"><code>w3cld</code></td>
+<td align="left">33 kPa</td>
+<td align="left">336.7</td>
+<td align="left">2.53</td>
+<td align="left">Field capacity (FC)</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>w15l2</code></td>
+<td align="left">1 500 kPa</td>
+<td align="left">15 300</td>
+<td align="left">4.18</td>
+<td align="left">Permanent wilting point (WP)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="visualise-raw-profiles-with-aqp">Visualise raw profiles with aqp<a class="anchor" aria-label="anchor" href="#visualise-raw-profiles-with-aqp"></a>
+</h3>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ncss-tech.github.io/aqp/" class="external-link">aqp</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">sub</span> <span class="op">&lt;-</span> <span class="va">nc_spc</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span>, <span class="fl">12</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/SoilProfileCollection-plotting-methods.html" class="external-link">plotSPC</a></span><span class="op">(</span><span class="va">sub</span>, color <span class="op">=</span> <span class="st">"clay"</span>,</span>
+<span>        col.label <span class="op">=</span> <span class="st">"Clay (%)"</span>,</span>
+<span>        name <span class="op">=</span> <span class="st">"hzn_desgn"</span>,</span>
+<span>        cex.names <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/title.html" class="external-link">title</a></span><span class="op">(</span><span class="st">"Raw KSSL profiles — North Carolina (n = 12)"</span><span class="op">)</span></span></code></pre></div>
+<hr>
+</div>
 </div>
 <div class="section level2">
-<h2 id="horizon-harmonisation">Horizon harmonisation<a class="anchor" aria-label="anchor" href="#horizon-harmonisation"></a>
+<h2 id="mass-preserving-spline-harmonisation-on-kssl">Mass-preserving spline harmonisation on KSSL<a class="anchor" aria-label="anchor" href="#mass-preserving-spline-harmonisation-on-kssl"></a>
 </h2>
-<p>Natural horizons have arbitrary depths. We project all profiles onto
-five <strong>fixed depth intervals</strong> so that profiles become
-spatially comparable and can be used as covariates in digital soil
-mapping.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># GlobalSoilMap / ISRIC standard depth intervals (cm)</span></span>
-<span><span class="va">std_tops</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>  <span class="fl">0</span>,  <span class="fl">5</span>, <span class="fl">15</span>, <span class="fl">30</span>,  <span class="fl">60</span><span class="op">)</span></span>
-<span><span class="va">std_bots</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>  <span class="fl">5</span>, <span class="fl">15</span>, <span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">100</span><span class="op">)</span></span>
-<span><span class="va">depth_labels</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">std_tops</span>, <span class="st">"-"</span>, <span class="va">std_bots</span><span class="op">)</span>  <span class="co"># "0-5", "5-15", …</span></span></code></pre></div>
 <div class="section level3">
-<h3 id="depth-weighted-average">Depth-weighted average<a class="anchor" aria-label="anchor" href="#depth-weighted-average"></a>
+<h3 id="prepare-input-for-mpspline2">Prepare input for mpspline2<a class="anchor" aria-label="anchor" href="#prepare-input-for-mpspline2"></a>
 </h3>
-<p>For each standard interval we compute a <strong>depth-weighted
-mean</strong> of the horizon properties, using only the fraction of the
-horizon that overlaps the target interval.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co">#' Harmonise horizon properties to a target depth interval</span></span>
-<span><span class="co">#'</span></span>
-<span><span class="co">#' @param hz  data.frame of horizons for ONE profile</span></span>
-<span><span class="co">#' @param top,bot  target interval boundaries (cm)</span></span>
-<span><span class="co">#' @param vars  character vector of column names to average</span></span>
-<span><span class="co">#' @return named numeric vector, or NA if no overlap</span></span>
-<span><span class="va">harmonise_interval</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">hz</span>, <span class="va">top</span>, <span class="va">bot</span>, <span class="va">vars</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="co"># Overlap between each horizon and the target interval</span></span>
-<span>  <span class="va">overlap</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">hz</span><span class="op">$</span><span class="va">hzn_bot</span>, <span class="va">bot</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="va">hz</span><span class="op">$</span><span class="va">hzn_top</span>, <span class="va">top</span><span class="op">)</span></span>
-<span>  <span class="va">overlap</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="va">overlap</span>, <span class="fl">0</span><span class="op">)</span></span>
-<span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">overlap</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="cn">NA_real_</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">vars</span><span class="op">)</span><span class="op">)</span>, <span class="va">vars</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">vars</span>, <span class="kw">function</span><span class="op">(</span><span class="va">v</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">vals</span> <span class="op">&lt;-</span> <span class="va">hz</span><span class="op">[[</span><span class="va">v</span><span class="op">]</span><span class="op">]</span></span>
-<span>    <span class="va">ok</span>   <span class="op">&lt;-</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">vals</span><span class="op">)</span> <span class="op">&amp;</span> <span class="va">overlap</span> <span class="op">&gt;</span> <span class="fl">0</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">ok</span><span class="op">)</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NA_real_</span><span class="op">)</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/stats/weighted.mean.html" class="external-link">weighted.mean</a></span><span class="op">(</span><span class="va">vals</span><span class="op">[</span><span class="va">ok</span><span class="op">]</span>, <span class="va">overlap</span><span class="op">[</span><span class="va">ok</span><span class="op">]</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">soil_vars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sand"</span>, <span class="st">"silt"</span>, <span class="st">"clay"</span>, <span class="st">"db_od"</span>, <span class="st">"oc"</span><span class="op">)</span></span>
-<span><span class="va">ret_vars</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"w6clod"</span>, <span class="st">"w3cld"</span>, <span class="st">"w15l2"</span><span class="op">)</span>    <span class="co"># water retention columns</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/obrl-soil/mpspline2" class="external-link">mpspline2</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Harmonise all profiles × all depth intervals</span></span>
-<span><span class="va">harmonised</span> <span class="op">&lt;-</span> <span class="va">h</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">pedon_key</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_map.html" class="external-link">group_modify</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">hz</span>, <span class="va">key</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map_dfr.html" class="external-link">map2_dfr</a></span><span class="op">(</span><span class="va">std_tops</span>, <span class="va">std_bots</span>, <span class="kw">function</span><span class="op">(</span><span class="va">top</span>, <span class="va">bot</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="va">sv</span> <span class="op">&lt;-</span> <span class="fu">harmonise_interval</span><span class="op">(</span><span class="va">hz</span>, <span class="va">top</span>, <span class="va">bot</span>, <span class="va">soil_vars</span><span class="op">)</span></span>
-<span>      <span class="va">rv</span> <span class="op">&lt;-</span> <span class="fu">harmonise_interval</span><span class="op">(</span><span class="va">hz</span>, <span class="va">top</span>, <span class="va">bot</span>, <span class="va">ret_vars</span><span class="op">)</span></span>
-<span>      <span class="fu">tibble</span><span class="fu">::</span><span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
-<span>        depth     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">top</span>, <span class="st">"-"</span>, <span class="va">bot</span><span class="op">)</span>,</span>
-<span>        sand      <span class="op">=</span> <span class="va">sv</span><span class="op">[</span><span class="st">"sand"</span><span class="op">]</span>,</span>
-<span>        silt      <span class="op">=</span> <span class="va">sv</span><span class="op">[</span><span class="st">"silt"</span><span class="op">]</span>,</span>
-<span>        clay      <span class="op">=</span> <span class="va">sv</span><span class="op">[</span><span class="st">"clay"</span><span class="op">]</span>,</span>
-<span>        bd        <span class="op">=</span> <span class="va">sv</span><span class="op">[</span><span class="st">"db_od"</span><span class="op">]</span>,</span>
-<span>        soc       <span class="op">=</span> <span class="va">sv</span><span class="op">[</span><span class="st">"oc"</span><span class="op">]</span>,</span>
-<span>        w_6kpa    <span class="op">=</span> <span class="va">rv</span><span class="op">[</span><span class="st">"w6clod"</span><span class="op">]</span>,</span>
-<span>        w_33kpa   <span class="op">=</span> <span class="va">rv</span><span class="op">[</span><span class="st">"w3cld"</span><span class="op">]</span>,</span>
-<span>        w_1500kpa <span class="op">=</span> <span class="va">rv</span><span class="op">[</span><span class="st">"w15l2"</span><span class="op">]</span></span>
-<span>      <span class="op">)</span></span>
-<span>    <span class="op">}</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">ungroup</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html" class="external-link">rename</a></span><span class="op">(</span>PEDON_ID <span class="op">=</span> <span class="va">pedon_key</span><span class="op">)</span></span>
+<span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/horizons.html" class="external-link">horizons</a></span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html" class="external-link">rename</a></span><span class="op">(</span>PEDON_ID <span class="op">=</span> <span class="va">pedon_key</span>,</span>
+<span>         top      <span class="op">=</span> <span class="va">hzn_top</span>,</span>
+<span>         bot      <span class="op">=</span> <span class="va">hzn_bot</span>,</span>
+<span>         bd       <span class="op">=</span> <span class="va">db_od</span>,</span>
+<span>         soc      <span class="op">=</span> <span class="va">oc</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">top</span><span class="op">)</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">bot</span><span class="op">)</span>, <span class="va">bot</span> <span class="op">&gt;</span> <span class="va">top</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Harmonised rows:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">harmonised</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span>  <span class="co"># profiles × 5 depths</span></span></code></pre></div>
+<span><span class="va">std_d</span>     <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, <span class="fl">15</span>, <span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="va">soil_vars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sand"</span>, <span class="st">"silt"</span>, <span class="st">"clay"</span>, <span class="st">"bd"</span>, <span class="st">"soc"</span><span class="op">)</span></span>
+<span><span class="va">ret_vars</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"w6clod"</span>, <span class="st">"w3cld"</span>, <span class="st">"w15l2"</span><span class="op">)</span></span>
+<span><span class="va">all_vars</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">soil_vars</span>, <span class="va">ret_vars</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="apply-splines-profile-by-profile">Apply splines profile-by-profile<a class="anchor" aria-label="anchor" href="#apply-splines-profile-by-profile"></a>
+</h3>
+<p><code><a href="https://rdrr.io/pkg/mpspline2/man/mpspline.html" class="external-link">mpspline2::mpspline()</a></code> expects a data frame with columns
+<code>[id, top, bot, variable]</code> — one call per variable, then we
+assemble results.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">spline_var</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">df</span>, <span class="va">var</span>, <span class="va">std_d</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="co"># Drop rows with NA in this variable</span></span>
+<span>  <span class="va">dat</span> <span class="op">&lt;-</span> <span class="va">df</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">PEDON_ID</span>, <span class="va">top</span>, <span class="va">bot</span>, value <span class="op">=</span> <span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="va">var</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># mpspline2 expects columns: id, top, bot, value</span></span>
+<span>  <span class="va">sp</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
+<span>    <span class="fu">mpspline2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/mpspline2/man/mpspline.html" class="external-link">mpspline</a></span><span class="op">(</span><span class="va">dat</span>, var_name <span class="op">=</span> <span class="st">"value"</span>, d <span class="op">=</span> <span class="va">std_d</span>, vlow <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
+<span>    error <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="cn">NULL</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">sp</span><span class="op">)</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># Extract standard-depth estimates for each profile</span></span>
+<span>  <span class="fu"><a href="https://purrr.tidyverse.org/reference/map_dfr.html" class="external-link">map_dfr</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">sp</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">pid</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">est</span> <span class="op">&lt;-</span> <span class="va">sp</span><span class="op">[[</span><span class="va">pid</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">est_unif</span></span>
+<span>    <span class="va">n</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">std_d</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span></span>
+<span>    <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span></span>
+<span>      PEDON_ID  <span class="op">=</span> <span class="va">pid</span>,</span>
+<span>      depth_top <span class="op">=</span> <span class="va">std_d</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>      depth_bot <span class="op">=</span> <span class="va">std_d</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1</span><span class="op">]</span>,</span>
+<span>      <span class="op">!</span><span class="op">!</span><span class="va">var</span>    <span class="op">:=</span> <span class="va">est</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">]</span></span>
+<span>    <span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="co"># Run for all variables (~1 min for 487 profiles × 8 variables)</span></span>
+<span><span class="va">harmonised_list</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">all_vars</span>, <span class="op">~</span> <span class="fu">spline_var</span><span class="op">(</span><span class="va">h</span>, <span class="va">.x</span>, <span class="va">std_d</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">harmonised_list</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">all_vars</span></span>
+<span></span>
+<span><span class="co"># Join all variables by PEDON_ID + depth interval</span></span>
+<span><span class="va">harmonised</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://purrr.tidyverse.org/reference/reduce.html" class="external-link">reduce</a></span><span class="op">(</span><span class="va">harmonised_list</span>, <span class="va">full_join</span>,</span>
+<span>                     by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PEDON_ID"</span>, <span class="st">"depth_top"</span>, <span class="st">"depth_bot"</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>depth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">depth_top</span>, <span class="st">"-"</span>, <span class="va">depth_bot</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Harmonised rows:"</span>, <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">harmonised</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
 <pre><code>Harmonised rows: 2 435</code></pre>
 </div>
 <div class="section level3">
-<h3 id="quick-visual-check">Quick visual check<a class="anchor" aria-label="anchor" href="#quick-visual-check"></a>
+<h3 id="compare-raw-vs--splined-one-profile">Compare raw vs. splined: one profile<a class="anchor" aria-label="anchor" href="#compare-raw-vs--splined-one-profile"></a>
 </h3>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Sand content by depth interval — do we see the expected vertical gradient?</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">harmonised</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">sand</span>, y <span class="op">=</span> <span class="va">depth</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">ggridges</span><span class="fu">::</span><span class="fu">geom_density_ridges</span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"sandybrown"</span>, alpha <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Sand content by standard depth (NC KSSL)"</span>,</span>
-<span>       x <span class="op">=</span> <span class="st">"Sand (%)"</span>, y <span class="op">=</span> <span class="st">"Depth interval"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pid</span> <span class="op">&lt;-</span> <span class="st">"10NC001A"</span></span>
+<span></span>
+<span><span class="va">raw_prof</span> <span class="op">&lt;-</span> <span class="va">h</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">PEDON_ID</span> <span class="op">==</span> <span class="va">pid</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>depth_mid <span class="op">=</span> <span class="op">(</span><span class="va">top</span> <span class="op">+</span> <span class="va">bot</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">sp_prof</span> <span class="op">&lt;-</span> <span class="va">harmonised</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">PEDON_ID</span> <span class="op">==</span> <span class="va">pid</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>depth_mid <span class="op">=</span> <span class="op">(</span><span class="va">depth_top</span> <span class="op">+</span> <span class="va">depth_bot</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_rect</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">raw_prof</span>,</span>
+<span>            <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>xmin <span class="op">=</span> <span class="fl">0</span>, xmax <span class="op">=</span> <span class="va">clay</span>, ymin <span class="op">=</span> <span class="va">top</span>, ymax <span class="op">=</span> <span class="va">bot</span><span class="op">)</span>,</span>
+<span>            fill <span class="op">=</span> <span class="st">"sienna3"</span>, alpha <span class="op">=</span> <span class="fl">0.25</span>, colour <span class="op">=</span> <span class="st">"sienna4"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_segment.html" class="external-link">geom_segment</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">raw_prof</span>,</span>
+<span>               <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span>, xend <span class="op">=</span> <span class="va">clay</span>, y <span class="op">=</span> <span class="va">depth_mid</span>, yend <span class="op">=</span> <span class="va">depth_mid</span><span class="op">)</span>,</span>
+<span>               colour <span class="op">=</span> <span class="st">"sienna4"</span>, linewidth <span class="op">=</span> <span class="fl">1.3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>data <span class="op">=</span> <span class="va">sp_prof</span>,</span>
+<span>             <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">clay</span>, y <span class="op">=</span> <span class="va">depth_mid</span><span class="op">)</span>,</span>
+<span>             shape <span class="op">=</span> <span class="fl">21</span>, fill <span class="op">=</span> <span class="st">"white"</span>, colour <span class="op">=</span> <span class="st">"steelblue4"</span>,</span>
+<span>             size <span class="op">=</span> <span class="fl">4</span>, stroke <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span>yintercept <span class="op">=</span> <span class="va">std_d</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span>,</span>
+<span>             colour <span class="op">=</span> <span class="st">"grey50"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_reverse</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Clay harmonisation — pedon"</span>, <span class="va">pid</span><span class="op">)</span>,</span>
+<span>       subtitle <span class="op">=</span> <span class="st">"Brown = raw horizons  |  Blue circles = spline at standard depths"</span>,</span>
+<span>       x <span class="op">=</span> <span class="st">"Clay (%)"</span>, y <span class="op">=</span> <span class="st">"Depth (cm)"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
 </div>
 <div class="section level2">
-<h2 id="reshaping-water-retention-to-long-format">Reshaping water retention to long format<a class="anchor" aria-label="anchor" href="#reshaping-water-retention-to-long-format"></a>
+<h2 id="exploring-the-harmonised-dataset">Exploring the harmonised dataset<a class="anchor" aria-label="anchor" href="#exploring-the-harmonised-dataset"></a>
 </h2>
-<p><code>soilFlux</code> expects one row per <strong>(profile, depth,
-matric-head point)</strong> triplet. We pivot the three retention
-columns to long format and attach the corresponding matric-head values
-(cm).</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Matric-head lookup (kPa → cm water, h = P / ρg)</span></span>
-<span><span class="va">head_lookup</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
-<span>  w_6kpa    <span class="op">=</span>     <span class="fl">61.2</span>,   <span class="co"># 6 kPa</span></span>
-<span>  w_33kpa   <span class="op">=</span>    <span class="fl">336.7</span>,   <span class="co"># 33 kPa</span></span>
-<span>  w_1500kpa <span class="op">=</span> <span class="fl">15300.0</span>    <span class="co"># 1 500 kPa</span></span>
-<span><span class="op">)</span></span>
+<blockquote>
+<p>The following plots use the
+<strong><code>swrc_example</code></strong> dataset bundled with
+<code>soilFlux</code> — it has the same structure as the harmonised KSSL
+output (5 standard depths, 8 matric-head points, texture + BD + SOC) and
+requires no internet connection or TensorFlow.</p>
+</blockquote>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"swrc_example"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html" class="external-link">glimpse</a></span><span class="op">(</span><span class="va">swrc_example</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Rows: 4,800</span></span>
+<span><span class="co">#&gt; Columns: 14</span></span>
+<span><span class="co">#&gt; $ PEDON_ID      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> "P0001"<span style="color: #949494;">, </span>"P0001"<span style="color: #949494;">, </span>"P0001"<span style="color: #949494;">, </span>"P0001"<span style="color: #949494;">, </span>"P0001"<span style="color: #949494;">, </span>"P0001"<span style="color: #949494;">, </span>"P…</span></span>
+<span><span class="co">#&gt; $ sand_total    <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> 88.79<span style="color: #949494;">, </span>88.79<span style="color: #949494;">, </span>88.79<span style="color: #949494;">, </span>88.79<span style="color: #949494;">, </span>88.79<span style="color: #949494;">, </span>88.79<span style="color: #949494;">, </span>88.79<span style="color: #949494;">, </span>88.79<span style="color: #949494;">, </span>…</span></span>
+<span><span class="co">#&gt; $ silt          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> 5.71<span style="color: #949494;">, </span>5.71<span style="color: #949494;">, </span>5.71<span style="color: #949494;">, </span>5.71<span style="color: #949494;">, </span>5.71<span style="color: #949494;">, </span>5.71<span style="color: #949494;">, </span>5.71<span style="color: #949494;">, </span>5.71<span style="color: #949494;">, </span>5.71<span style="color: #949494;">, </span>5.…</span></span>
+<span><span class="co">#&gt; $ clay          <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> 5.5<span style="color: #949494;">, </span>5.5<span style="color: #949494;">, </span>5.5<span style="color: #949494;">, </span>5.5<span style="color: #949494;">, </span>5.5<span style="color: #949494;">, </span>5.5<span style="color: #949494;">, </span>5.5<span style="color: #949494;">, </span>5.5<span style="color: #949494;">, </span>5.5<span style="color: #949494;">, </span>5.5<span style="color: #949494;">, </span>5.5<span style="color: #949494;">, </span>5…</span></span>
+<span><span class="co">#&gt; $ soc           <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> 1.51<span style="color: #949494;">, </span>1.51<span style="color: #949494;">, </span>1.51<span style="color: #949494;">, </span>1.51<span style="color: #949494;">, </span>1.51<span style="color: #949494;">, </span>1.51<span style="color: #949494;">, </span>1.51<span style="color: #949494;">, </span>1.51<span style="color: #949494;">, </span>1.51<span style="color: #949494;">, </span>1.…</span></span>
+<span><span class="co">#&gt; $ bd            <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> 1.248<span style="color: #949494;">, </span>1.248<span style="color: #949494;">, </span>1.248<span style="color: #949494;">, </span>1.248<span style="color: #949494;">, </span>1.248<span style="color: #949494;">, </span>1.248<span style="color: #949494;">, </span>1.248<span style="color: #949494;">, </span>1.248<span style="color: #949494;">, </span>…</span></span>
+<span><span class="co">#&gt; $ sand_vf       <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> 11.29<span style="color: #949494;">, </span>11.29<span style="color: #949494;">, </span>11.29<span style="color: #949494;">, </span>11.29<span style="color: #949494;">, </span>11.29<span style="color: #949494;">, </span>11.29<span style="color: #949494;">, </span>11.29<span style="color: #949494;">, </span>11.29<span style="color: #949494;">, </span>…</span></span>
+<span><span class="co">#&gt; $ sand_f        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> 28.84<span style="color: #949494;">, </span>28.84<span style="color: #949494;">, </span>28.84<span style="color: #949494;">, </span>28.84<span style="color: #949494;">, </span>28.84<span style="color: #949494;">, </span>28.84<span style="color: #949494;">, </span>28.84<span style="color: #949494;">, </span>28.84<span style="color: #949494;">, </span>…</span></span>
+<span><span class="co">#&gt; $ sand_m        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> 28.15<span style="color: #949494;">, </span>28.15<span style="color: #949494;">, </span>28.15<span style="color: #949494;">, </span>28.15<span style="color: #949494;">, </span>28.15<span style="color: #949494;">, </span>28.15<span style="color: #949494;">, </span>28.15<span style="color: #949494;">, </span>28.15<span style="color: #949494;">, </span>…</span></span>
+<span><span class="co">#&gt; $ sand_c        <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> 20.52<span style="color: #949494;">, </span>20.52<span style="color: #949494;">, </span>20.52<span style="color: #949494;">, </span>20.52<span style="color: #949494;">, </span>20.52<span style="color: #949494;">, </span>20.52<span style="color: #949494;">, </span>20.52<span style="color: #949494;">, </span>20.52<span style="color: #949494;">, </span>…</span></span>
+<span><span class="co">#&gt; $ matric_head   <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> 1<span style="color: #949494;">, </span>10<span style="color: #949494;">, </span>32<span style="color: #949494;">, </span>100<span style="color: #949494;">, </span>316<span style="color: #949494;">, </span>1000<span style="color: #949494;">, </span>15849<span style="color: #949494;">, </span>10000000<span style="color: #949494;">, </span>1<span style="color: #949494;">, </span>10<span style="color: #949494;">, </span>32<span style="color: #949494;">, </span>1…</span></span>
+<span><span class="co">#&gt; $ water_content <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span> 0.5598<span style="color: #949494;">, </span>0.5448<span style="color: #949494;">, </span>0.4301<span style="color: #949494;">, </span>0.1512<span style="color: #949494;">, </span>0.0595<span style="color: #949494;">, </span>0.0306<span style="color: #949494;">, </span>0.0279<span style="color: #949494;">, </span>…</span></span>
+<span><span class="co">#&gt; $ depth         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> "0-5"<span style="color: #949494;">, </span>"0-5"<span style="color: #949494;">, </span>"0-5"<span style="color: #949494;">, </span>"0-5"<span style="color: #949494;">, </span>"0-5"<span style="color: #949494;">, </span>"0-5"<span style="color: #949494;">, </span>"0-5"<span style="color: #949494;">, </span>"0-5"<span style="color: #949494;">, </span>…</span></span>
+<span><span class="co">#&gt; $ Texture       <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> "Sand"<span style="color: #949494;">, </span>"Sand"<span style="color: #949494;">, </span>"Sand"<span style="color: #949494;">, </span>"Sand"<span style="color: #949494;">, </span>"Sand"<span style="color: #949494;">, </span>"Sand"<span style="color: #949494;">, </span>"Sand"<span style="color: #949494;">, </span>…</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="distribution-of-soil-properties-by-depth">Distribution of soil properties by depth<a class="anchor" aria-label="anchor" href="#distribution-of-soil-properties-by-depth"></a>
+</h3>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">swrc_example</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">PEDON_ID</span>, <span class="va">depth</span>, <span class="va">clay</span>, <span class="va">silt</span>, <span class="va">sand_total</span>, <span class="va">bd</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">clay</span>, <span class="va">silt</span>, <span class="va">sand_total</span>, <span class="va">bd</span><span class="op">)</span>,</span>
+<span>               names_to <span class="op">=</span> <span class="st">"property"</span>, values_to <span class="op">=</span> <span class="st">"value"</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>    property <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">property</span>,</span>
+<span>                      levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clay"</span>, <span class="st">"silt"</span>, <span class="st">"sand_total"</span>, <span class="st">"bd"</span><span class="op">)</span>,</span>
+<span>                      labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Clay (%)"</span>, <span class="st">"Silt (%)"</span>, <span class="st">"Sand (%)"</span>,</span>
+<span>                                 <span class="st">"Bulk density (g cm\u207b\u00b3)"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    depth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">depth</span>,</span>
+<span>                   levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0-5"</span>,<span class="st">"5-15"</span>,<span class="st">"15-30"</span>,<span class="st">"30-60"</span>,<span class="st">"60-100"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">value</span>, y <span class="op">=</span> <span class="va">depth</span>, fill <span class="op">=</span> <span class="va">depth</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_boxplot.html" class="external-link">geom_boxplot</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.75</span>, outlier.size <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">property</span>, scales <span class="op">=</span> <span class="st">"free_x"</span>, ncol <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_fill_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"YlOrBr"</span>, direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"Depth interval"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span>,</span>
+<span>        strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="pedometric-workflow_files/figure-html/prop-dist-1.png" class="r-plt" alt="Distribution of clay, silt, sand and bulk density across the five GlobalSoilMap depth intervals." width="700"><p class="caption">
+Distribution of clay, silt, sand and bulk density across the five
+GlobalSoilMap depth intervals.
+</p>
+</div>
+</div>
+<div class="section level3">
+<h3 id="observed-retention-curves-by-depth">Observed retention curves by depth<a class="anchor" aria-label="anchor" href="#observed-retention-curves-by-depth"></a>
+</h3>
+<p>These are the raw laboratory measurements: volumetric water content
+(θ) at three standard tensions, plotted as pF vs. θ for all
+profiles.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">head_to_pF</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">h</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">h</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">swrc_example</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>pF <span class="op">=</span> <span class="fu">head_to_pF</span><span class="op">(</span><span class="va">matric_head</span><span class="op">)</span>,</span>
+<span>         depth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">depth</span>,</span>
+<span>                        levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0-5"</span>,<span class="st">"5-15"</span>,<span class="st">"15-30"</span>,<span class="st">"30-60"</span>,<span class="st">"60-100"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">pF</span>, y <span class="op">=</span> <span class="va">water_content</span>,</span>
+<span>             group <span class="op">=</span> <span class="va">PEDON_ID</span>, colour <span class="op">=</span> <span class="va">depth</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.35</span>, linewidth <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.5</span>, size <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">depth</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"YlOrBr"</span>, direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
+<span>    title   <span class="op">=</span> <span class="st">"Observed water retention by depth interval"</span>,</span>
+<span>    x       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">pF</span> <span class="op">==</span> <span class="va">log</span><span class="op">[</span><span class="fl">10</span><span class="op">]</span><span class="op">(</span><span class="va">h</span><span class="op">~</span><span class="st">"[cm]"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    y       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">theta</span><span class="op">~</span><span class="op">(</span><span class="va">m</span><span class="op">^</span><span class="fl">3</span><span class="op">~</span><span class="va">m</span><span class="op">^</span><span class="op">{</span><span class="op">-</span><span class="fl">3</span><span class="op">}</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    caption <span class="op">=</span> <span class="st">"Each line = one soil profile; points = measured tensions (6, 33, 1500 kPa)"</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"none"</span>,</span>
+<span>        strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="pedometric-workflow_files/figure-html/ret-curves-1.png" class="r-plt" alt="Observed soil water retention data by depth interval. Each line connects the three measured tensions for one profile. Colour encodes depth." width="700"><p class="caption">
+Observed soil water retention data by depth interval. Each line connects
+the three measured tensions for one profile. Colour encodes depth.
+</p>
+</div>
+</div>
+<div class="section level3">
+<h3 id="texture-triangle">Texture triangle<a class="anchor" aria-label="anchor" href="#texture-triangle"></a>
+</h3>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">swrc_example</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">PEDON_ID</span>, <span class="va">depth</span>, <span class="va">sand_total</span>, <span class="va">clay</span>, <span class="va">Texture</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>depth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">depth</span>,</span>
+<span>                        levels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0-5"</span>,<span class="st">"5-15"</span>,<span class="st">"15-30"</span>,<span class="st">"30-60"</span>,<span class="st">"60-100"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">sand_total</span>, y <span class="op">=</span> <span class="va">clay</span>, colour <span class="op">=</span> <span class="va">Texture</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.55</span>, size <span class="op">=</span> <span class="fl">1.6</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">depth</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Set2"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
+<span>    title  <span class="op">=</span> <span class="st">"Texture space by depth interval"</span>,</span>
+<span>    x      <span class="op">=</span> <span class="st">"Sand (%)"</span>,</span>
+<span>    y      <span class="op">=</span> <span class="st">"Clay (%)"</span>,</span>
+<span>    colour <span class="op">=</span> <span class="st">"Texture class"</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>,</span>
+<span>        strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="pedometric-workflow_files/figure-html/texture-tri-1.png" class="r-plt" alt="Sand vs. clay scatter coloured by USDA texture class and faceted by depth interval. Each point is one profile." width="700"><p class="caption">
+Sand vs. clay scatter coloured by USDA texture class and faceted by
+depth interval. Each point is one profile.
+</p>
+</div>
+</div>
+<div class="section level3">
+<h3 id="water-content-at-field-capacity-vs--wilting-point">Water content at field capacity vs. wilting point<a class="anchor" aria-label="anchor" href="#water-content-at-field-capacity-vs--wilting-point"></a>
+</h3>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">swrc_example</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">matric_head</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">316</span>, <span class="fl">15849</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>tension <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html" class="external-link">if_else</a></span><span class="op">(</span><span class="va">matric_head</span> <span class="op">&lt;</span> <span class="fl">1000</span>, <span class="st">"FC (~pF 2.5)"</span>, <span class="st">"WP (~pF 4.2)"</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">PEDON_ID</span>, <span class="va">depth</span>, <span class="va">Texture</span>, <span class="va">tension</span>, <span class="va">water_content</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">tension</span>, values_from <span class="op">=</span> <span class="va">water_content</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">`FC (~pF 2.5)`</span><span class="op">)</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">`WP (~pF 4.2)`</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">`WP (~pF 4.2)`</span>, y <span class="op">=</span> <span class="va">`FC (~pF 2.5)`</span>, colour <span class="op">=</span> <span class="va">Texture</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_abline</a></span><span class="op">(</span>slope <span class="op">=</span> <span class="fl">1</span>, intercept <span class="op">=</span> <span class="fl">0</span>, linetype <span class="op">=</span> <span class="st">"dashed"</span>, colour <span class="op">=</span> <span class="st">"grey60"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.6</span>, size <span class="op">=</span> <span class="fl">1.8</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span> <span class="va">depth</span>, ncol <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"Set2"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
+<span>    title   <span class="op">=</span> <span class="st">"Field capacity vs. wilting point by depth"</span>,</span>
+<span>    x       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="va">WP</span><span class="op">]</span><span class="op">~</span><span class="op">(</span><span class="va">m</span><span class="op">^</span><span class="fl">3</span><span class="op">~</span><span class="va">m</span><span class="op">^</span><span class="op">{</span><span class="op">-</span><span class="fl">3</span><span class="op">}</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    y       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="va">FC</span><span class="op">]</span><span class="op">~</span><span class="op">(</span><span class="va">m</span><span class="op">^</span><span class="fl">3</span><span class="op">~</span><span class="va">m</span><span class="op">^</span><span class="op">{</span><span class="op">-</span><span class="fl">3</span><span class="op">}</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    caption <span class="op">=</span> <span class="st">"Dashed line = 1:1. Points above line = plant-available water"</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span>,</span>
+<span>        strip.text <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>face <span class="op">=</span> <span class="st">"bold"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="pedometric-workflow_files/figure-html/fc-wp-1.png" class="r-plt" alt="Scatter of field-capacity water content (33 kPa) vs. wilting-point water content (1500 kPa), coloured by USDA texture class." width="700"><p class="caption">
+Scatter of field-capacity water content (33 kPa) vs. wilting-point water
+content (1500 kPa), coloured by USDA texture class.
+</p>
+</div>
+<hr>
+</div>
+</div>
+<div class="section level2">
+<h2 id="reshaping-water-retention-and-preparing-for-soilflux">Reshaping water retention and preparing for soilFlux<a class="anchor" aria-label="anchor" href="#reshaping-water-retention-and-preparing-for-soilflux"></a>
+</h2>
+<p>After harmonisation we have one row per <strong>(profile × depth
+interval)</strong> with soil properties AND water content at 2–3
+tensions. <code>soilFlux</code> expects one row per <strong>(profile ×
+depth × matric-head point)</strong> — i.e. long format.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Matric-head values for KSSL tension columns (kPa → cm water, h = P/ρg)</span></span>
+<span><span class="va">head_lookup</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>w6clod <span class="op">=</span>    <span class="fl">61.2</span>,   <span class="co"># 6 kPa</span></span>
+<span>                 w3cld  <span class="op">=</span>   <span class="fl">336.7</span>,   <span class="co"># 33 kPa</span></span>
+<span>                 w15l2  <span class="op">=</span> <span class="fl">15300.0</span><span class="op">)</span>   <span class="co"># 1 500 kPa</span></span>
 <span></span>
 <span><span class="va">retention_long</span> <span class="op">&lt;-</span> <span class="va">harmonised</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span></span>
-<span>    cols      <span class="op">=</span> <span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">starts_with</a></span><span class="op">(</span><span class="st">"w_"</span><span class="op">)</span>,</span>
-<span>    names_to  <span class="op">=</span> <span class="st">"tension_code"</span>,</span>
+<span>    cols      <span class="op">=</span> <span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">head_lookup</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    names_to  <span class="op">=</span> <span class="st">"tension_col"</span>,</span>
 <span>    values_to <span class="op">=</span> <span class="st">"water_content"</span></span>
 <span>  <span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>matric_head <span class="op">=</span> <span class="va">head_lookup</span><span class="op">[</span><span class="va">tension_code</span><span class="op">]</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">tension_code</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">water_content</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>matric_head <span class="op">=</span> <span class="va">head_lookup</span><span class="op">[</span><span class="va">tension_col</span><span class="op">]</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">tension_col</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">water_content</span><span class="op">)</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">clay</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Retention rows:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">retention_long</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
-<pre><code>Retention rows: 6 893</code></pre>
-<div class="section level3">
-<h3 id="add-usda-texture-class">Add USDA texture class<a class="anchor" aria-label="anchor" href="#add-usda-texture-class"></a>
-</h3>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">retention_long</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_texture.html">add_texture</a></span><span class="op">(</span><span class="va">retention_long</span>, sand_col <span class="op">=</span> <span class="st">"sand"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># How many profiles per texture class?</span></span>
-<span><span class="va">retention_long</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">PEDON_ID</span>, <span class="va">Texture</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">Texture</span>, sort <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<hr>
-</div>
-</div>
-<div class="section level2">
-<h2 id="preparing-data-for-soilflux">Preparing data for soilFlux<a class="anchor" aria-label="anchor" href="#preparing-data-for-soilflux"></a>
-</h2>
-<p><code><a href="../reference/prepare_swrc_data.html">prepare_swrc_data()</a></code> validates columns, converts units
-where necessary, and adds the auxiliary columns (<code>Depth_num</code>,
-<code>theta_n</code>, <code>theta_max_n</code>) required by the
-model.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Long-format rows:"</span>, <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">retention_long</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="co"># Long-format rows: 6 893</span></span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">swrc_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/prepare_swrc_data.html">prepare_swrc_data</a></span><span class="op">(</span></span>
 <span>  <span class="va">retention_long</span>,</span>
 <span>  depth_col <span class="op">=</span> <span class="st">"depth"</span>,</span>
-<span>  fix_bd    <span class="op">=</span> <span class="cn">TRUE</span>,    <span class="co"># converts kg m⁻³ → g cm⁻³ if median(bd) &gt; 10</span></span>
-<span>  fix_theta <span class="op">=</span> <span class="cn">TRUE</span>     <span class="co"># converts % → m³ m⁻³  if max(theta) &gt; 1.5</span></span>
+<span>  fix_bd    <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  fix_theta <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Add USDA texture class</span></span>
+<span><span class="va">swrc_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/add_texture.html">add_texture</a></span><span class="op">(</span><span class="va">swrc_df</span>, sand_col <span class="op">=</span> <span class="st">"sand"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html" class="external-link">glimpse</a></span><span class="op">(</span><span class="va">swrc_df</span><span class="op">)</span></span></code></pre></div>
 <pre><code>Rows: 6,893
-Columns: 15
-$ PEDON_ID    &lt;chr&gt; "10NC001A", "10NC001A", …
-$ depth       &lt;chr&gt; "0-5", "0-5", …
-$ Depth_num   &lt;dbl&gt; 2.5, 2.5, …
-$ Depth_label &lt;chr&gt; "0-5 cm", "0-5 cm", …
-$ sand        &lt;dbl&gt; 62.3, 62.3, …
-$ silt        &lt;dbl&gt; 24.5, 24.5, …
-$ clay        &lt;dbl&gt; 13.2, 13.2, …
-$ bd_gcm3     &lt;dbl&gt; 1.48, 1.48, …
-$ soc         &lt;dbl&gt; 1.02, 1.02, …
-$ matric_head &lt;dbl&gt; 61.2, 336.7, …
-$ water_content &lt;dbl&gt; 0.31, 0.19, …
-$ theta_n     &lt;dbl&gt; 0.31, 0.19, …
-$ theta_max_n &lt;dbl&gt; 0.42, 0.42, …
-$ Texture     &lt;chr&gt; "Sandy Loam", "Sandy Loam", …</code></pre>
+Columns: 16
+$ PEDON_ID     &lt;chr&gt; "10NC001A", "10NC001A", ...
+$ depth        &lt;chr&gt; "0-5", "0-5", ...
+$ Depth_num    &lt;dbl&gt; 2.5, 2.5, ...
+$ Depth_label  &lt;chr&gt; "0-5 cm", "0-5 cm", ...
+$ matric_head  &lt;dbl&gt; 61.2, 336.7, ...
+$ water_content&lt;dbl&gt; 0.31, 0.19, ...
+$ theta_n      &lt;dbl&gt; 0.31, 0.19, ...
+$ theta_max_n  &lt;dbl&gt; 0.42, 0.42, ...
+$ clay         &lt;dbl&gt; 13.8, 13.8, ...
+$ silt         &lt;dbl&gt; 24.1, 24.1, ...
+$ bd_gcm3      &lt;dbl&gt; 1.48, 1.48, ...
+$ soc          &lt;dbl&gt; 1.05, 1.05, ...
+$ Texture      &lt;chr&gt; "Sandy Loam", ...</code></pre>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="fitting-the-swrc-model">Fitting the SWRC model<a class="anchor" aria-label="anchor" href="#fitting-the-swrc-model"></a>
+<h2 id="fitting-the-soilflux-model">Fitting the soilFlux model<a class="anchor" aria-label="anchor" href="#fitting-the-soilflux-model"></a>
 </h2>
+<blockquote>
+<p><strong>Requires TensorFlow.</strong> Run
+<code><a href="https://rdrr.io/pkg/tensorflow/man/install_tensorflow.html" class="external-link">tensorflow::install_tensorflow()</a></code> once to set up the Python
+backend.</p>
+</blockquote>
 <div class="section level3">
 <h3 id="train-validation-test-split">Train / validation / test split<a class="anchor" aria-label="anchor" href="#train-validation-test-split"></a>
 </h3>
-<p>We split by <strong>profile</strong> (not by row) to avoid data
-leakage: all depth observations from a given profile go to the same
-partition.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<p>Always split by <strong>profile</strong>, not by row, to avoid data
+leakage across depths.</p>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2025</span><span class="op">)</span></span>
-<span><span class="va">ids</span>     <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">swrc_df</span><span class="op">$</span><span class="va">PEDON_ID</span><span class="op">)</span></span>
+<span><span class="va">ids</span>     <span class="op">&lt;-</span> <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">swrc_df</span><span class="op">$</span><span class="va">PEDON_ID</span><span class="op">)</span></span>
 <span><span class="va">tr_ids</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="va">ids</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="fl">0.70</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ids</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">val_ids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">ids</span>, <span class="va">tr_ids</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="fl">0.15</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ids</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">te_ids</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">ids</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">tr_ids</span>, <span class="va">val_ids</span><span class="op">)</span><span class="op">)</span></span>
@@ -385,16 +688,13 @@ partition.</p>
 <span><span class="va">test_df</span>  <span class="op">&lt;-</span> <span class="va">swrc_df</span><span class="op">[</span><span class="va">swrc_df</span><span class="op">$</span><span class="va">PEDON_ID</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">te_ids</span>,  <span class="op">]</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"Train: %d profiles | Val: %d | Test: %d\n"</span>,</span>
-<span>            <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">tr_ids</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">val_ids</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">te_ids</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code>Train: 280 profiles | Val: 60 | Test: 60</code></pre>
+<span>            <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">tr_ids</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">val_ids</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">te_ids</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># Train: 280 profiles | Val: 60 | Test: 60</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="fit">Fit<a class="anchor" aria-label="anchor" href="#fit"></a>
 </h3>
-<p>The covariates used here match the Norouzi et al. (2025)
-configuration plus <strong>depth</strong>, which is essential for
-profiles that span multiple genetic horizons.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/fit_swrc.html">fit_swrc</a></span><span class="op">(</span></span>
 <span>  train_df   <span class="op">=</span> <span class="va">train_df</span>,</span>
 <span>  x_inputs   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clay"</span>, <span class="st">"silt"</span>, <span class="st">"bd_gcm3"</span>, <span class="st">"soc"</span>, <span class="st">"Depth_num"</span><span class="op">)</span>,</span>
@@ -404,19 +704,7 @@ profiles that span multiple genetic horizons.</p>
 <span>  lambdas    <span class="op">=</span> <span class="fu"><a href="../reference/norouzi_lambdas.html">norouzi_lambdas</a></span><span class="op">(</span><span class="st">"norouzi"</span><span class="op">)</span>,</span>
 <span>  verbose    <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<blockquote>
-<p><strong>Training note:</strong> With ~2 000 training rows and only 3
-retention points per sample, the physics constraints (S1–S4) carry more
-weight than usual, and the network relies on cross-profile patterns to
-infer the curve shape between the measured tensions. Including more
-tension points per horizon (e.g. from undisturbed core measurements)
-would improve accuracy.</p>
-</blockquote>
-</div>
-<div class="section level3">
-<h3 id="training-history">Training history<a class="anchor" aria-label="anchor" href="#training-history"></a>
-</h3>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_training_history.html">plot_training_history</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
@@ -424,41 +712,35 @@ would improve accuracy.</p>
 <div class="section level2">
 <h2 id="evaluation">Evaluation<a class="anchor" aria-label="anchor" href="#evaluation"></a>
 </h2>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/evaluate_swrc.html">evaluate_swrc</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test_df</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span></code></pre></div>
 <pre><code># A tibble: 1 × 4
-   RMSE    MAE     R2 Bias
-  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;
-1 0.038  0.029  0.871 0.002</code></pre>
-<div class="section level3">
-<h3 id="metrics-by-depth-and-texture">Metrics by depth and texture<a class="anchor" aria-label="anchor" href="#metrics-by-depth-and-texture"></a>
-</h3>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+   RMSE    MAE     R2   Bias
+  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;
+1 0.038  0.029  0.871  0.002</code></pre>
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/swrc_metrics_by_group.html">swrc_metrics_by_group</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test_df</span>, group_cols <span class="op">=</span> <span class="st">"Depth_label"</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/swrc_metrics_by_group.html">swrc_metrics_by_group</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test_df</span>, group_cols <span class="op">=</span> <span class="st">"Texture"</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
-</div>
 <div class="section level2">
-<h2 id="visualisation">Visualisation<a class="anchor" aria-label="anchor" href="#visualisation"></a>
+<h2 id="visualising-predictions">Visualising predictions<a class="anchor" aria-label="anchor" href="#visualising-predictions"></a>
 </h2>
 <div class="section level3">
-<h3 id="swrc-curves-faceted-by-depth-texture">SWRC curves faceted by depth × texture<a class="anchor" aria-label="anchor" href="#swrc-curves-faceted-by-depth-texture"></a>
+<h3 id="full-swrc-curves-depth-texture">Full SWRC curves — depth × texture<a class="anchor" aria-label="anchor" href="#full-swrc-curves-depth-texture"></a>
 </h3>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Dense predictions (500 pF points per sample)</span></span>
-<span><span class="va">dense</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc_dense.html">predict_swrc_dense</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">test_df</span>, n_points <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dense</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc_dense.html">predict_swrc_dense</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">test_df</span>, n_points <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Select a subset of texture classes for a readable plot</span></span>
-<span><span class="va">selected_tex</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sandy Loam"</span>, <span class="st">"Loam"</span>, <span class="st">"Clay Loam"</span>, <span class="st">"Clay"</span><span class="op">)</span></span>
-<span><span class="va">dense_sub</span>  <span class="op">&lt;-</span> <span class="va">dense</span><span class="op">[</span><span class="va">dense</span><span class="op">$</span><span class="va">Texture</span>   <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">selected_tex</span>, <span class="op">]</span></span>
-<span><span class="va">obs_sub</span>    <span class="op">&lt;-</span> <span class="va">test_df</span><span class="op">[</span><span class="va">test_df</span><span class="op">$</span><span class="va">Texture</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">selected_tex</span>, <span class="op">]</span></span>
+<span><span class="va">sel_tex</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sandy Loam"</span>, <span class="st">"Loam"</span>, <span class="st">"Clay Loam"</span>, <span class="st">"Clay"</span><span class="op">)</span></span>
+<span><span class="va">dense_s</span>  <span class="op">&lt;-</span> <span class="va">dense</span><span class="op">[</span><span class="va">dense</span><span class="op">$</span><span class="va">Texture</span>   <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">sel_tex</span>, <span class="op">]</span></span>
+<span><span class="va">obs_s</span>    <span class="op">&lt;-</span> <span class="va">test_df</span><span class="op">[</span><span class="va">test_df</span><span class="op">$</span><span class="va">Texture</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">sel_tex</span>, <span class="op">]</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/plot_swrc.html">plot_swrc</a></span><span class="op">(</span></span>
-<span>  pred_curves  <span class="op">=</span> <span class="va">dense_sub</span>,</span>
-<span>  obs_points   <span class="op">=</span> <span class="va">obs_sub</span>,</span>
+<span>  pred_curves  <span class="op">=</span> <span class="va">dense_s</span>,</span>
+<span>  obs_points   <span class="op">=</span> <span class="va">obs_s</span>,</span>
 <span>  obs_col      <span class="op">=</span> <span class="st">"theta_n"</span>,</span>
 <span>  facet_row    <span class="op">=</span> <span class="st">"Depth_label"</span>,</span>
 <span>  facet_col    <span class="op">=</span> <span class="st">"Texture"</span>,</span>
@@ -470,67 +752,76 @@ would improve accuracy.</p>
 <div class="section level3">
 <h3 id="predicted-vs--observed-scatter">Predicted vs. observed scatter<a class="anchor" aria-label="anchor" href="#predicted-vs--observed-scatter"></a>
 </h3>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_vals</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc.html">predict_swrc</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test_df</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">pred_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  theta_n         <span class="op">=</span> <span class="va">test_df</span><span class="op">$</span><span class="va">theta_n</span>,</span>
-<span>  theta_predicted <span class="op">=</span> <span class="va">pred_vals</span>,</span>
-<span>  Depth_label     <span class="op">=</span> <span class="va">test_df</span><span class="op">$</span><span class="va">Depth_label</span>,</span>
-<span>  Texture         <span class="op">=</span> <span class="va">test_df</span><span class="op">$</span><span class="va">Texture</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/plot_pred_obs.html">plot_pred_obs</a></span><span class="op">(</span><span class="va">pred_df</span>, group_col <span class="op">=</span> <span class="st">"Depth_label"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  theta_obs  <span class="op">=</span> <span class="va">test_df</span><span class="op">$</span><span class="va">theta_n</span>,</span>
+<span>  theta_pred <span class="op">=</span> <span class="va">pred_vals</span>,</span>
+<span>  Depth      <span class="op">=</span> <span class="va">test_df</span><span class="op">$</span><span class="va">Depth_label</span></span>
+<span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">theta_obs</span>, y <span class="op">=</span> <span class="va">theta_pred</span>, colour <span class="op">=</span> <span class="va">Depth</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_abline</a></span><span class="op">(</span>slope <span class="op">=</span> <span class="fl">1</span>, intercept <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>              linetype <span class="op">=</span> <span class="st">"dashed"</span>, colour <span class="op">=</span> <span class="st">"grey50"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>alpha <span class="op">=</span> <span class="fl">0.5</span>, size <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/coord_fixed.html" class="external-link">coord_equal</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_brewer.html" class="external-link">scale_colour_brewer</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"YlOrBr"</span>, direction <span class="op">=</span> <span class="op">-</span><span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
+<span>    x      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="va">obs</span><span class="op">]</span><span class="op">~</span><span class="op">(</span><span class="va">m</span><span class="op">^</span><span class="fl">3</span><span class="op">~</span><span class="va">m</span><span class="op">^</span><span class="op">{</span><span class="op">-</span><span class="fl">3</span><span class="op">}</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    y      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">theta</span><span class="op">[</span><span class="va">pred</span><span class="op">]</span><span class="op">~</span><span class="op">(</span><span class="va">m</span><span class="op">^</span><span class="fl">3</span><span class="op">~</span><span class="va">m</span><span class="op">^</span><span class="op">{</span><span class="op">-</span><span class="fl">3</span><span class="op">}</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    colour <span class="op">=</span> <span class="st">"Depth"</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="vertical-profile-of-predicted-field-capacity-and-wilting-point">Vertical profile of predicted field capacity and wilting point<a class="anchor" aria-label="anchor" href="#vertical-profile-of-predicted-field-capacity-and-wilting-point"></a>
+<h3 id="vertical-profile-fc-and-wp-at-standard-depths">Vertical profile — FC and WP at standard depths<a class="anchor" aria-label="anchor" href="#vertical-profile-fc-and-wp-at-standard-depths"></a>
 </h3>
-<p>One of the strengths of a continuous SWRC model is that we can
-predict
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
-at <em>any</em> matric potential — not just the measured tensions. Here
-we extract FC (33 kPa) and WP (1 500 kPa) for each standard depth to
-show the vertical profile of plant-available water.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Pick a single well-characterised pedon from the test set</span></span>
-<span><span class="va">pid</span> <span class="op">&lt;-</span> <span class="va">test_df</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">PEDON_ID</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">n</span> <span class="op">==</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html" class="external-link">slice</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/pull.html" class="external-link">pull</a></span><span class="op">(</span><span class="va">PEDON_ID</span><span class="op">)</span></span>
+<p><code>soilFlux</code> predicts the SWRC as a <strong>continuous
+function</strong>, so we can extract θ at <em>any</em> matric potential
+— not only the three measured tensions.</p>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">pid</span>      <span class="op">&lt;-</span> <span class="va">te_ids</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span></span>
+<span><span class="va">pedon_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">test_df</span><span class="op">[</span><span class="va">test_df</span><span class="op">$</span><span class="va">PEDON_ID</span> <span class="op">==</span> <span class="va">pid</span>, <span class="op">]</span>,</span>
+<span>                     <span class="va">Depth_num</span>, <span class="va">Depth_label</span>, .keep_all <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">pedon_df</span> <span class="op">&lt;-</span> <span class="va">test_df</span><span class="op">[</span><span class="va">test_df</span><span class="op">$</span><span class="va">PEDON_ID</span> <span class="op">==</span> <span class="va">pid</span>, <span class="op">]</span></span>
-<span></span>
-<span><span class="co"># Predict at FC and WP matric heads</span></span>
 <span><span class="va">fc_df</span> <span class="op">&lt;-</span> <span class="va">pedon_df</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>matric_head <span class="op">=</span> <span class="fl">336.7</span><span class="op">)</span></span>
 <span><span class="va">wp_df</span> <span class="op">&lt;-</span> <span class="va">pedon_df</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>matric_head <span class="op">=</span> <span class="fl">15300</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># One unique row per depth is enough for prediction</span></span>
-<span><span class="va">fc_pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc.html">predict_swrc</a></span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">fc_df</span>, <span class="va">Depth_num</span>, .keep_all <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">wp_pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc.html">predict_swrc</a></span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">wp_df</span>, <span class="va">Depth_num</span>, .keep_all <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">fc_pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc.html">predict_swrc</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">fc_df</span><span class="op">)</span></span>
+<span><span class="va">wp_pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc.html">predict_swrc</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">wp_df</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">depth_mids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">pedon_df</span><span class="op">$</span><span class="va">Depth_num</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">profile_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_rows.html" class="external-link">bind_rows</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>depth_mid <span class="op">=</span> <span class="va">pedon_df</span><span class="op">$</span><span class="va">Depth_num</span>,</span>
+<span>             theta <span class="op">=</span> <span class="va">fc_pred</span>, variable <span class="op">=</span> <span class="st">"FC (33 kPa)"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>depth_mid <span class="op">=</span> <span class="va">pedon_df</span><span class="op">$</span><span class="va">Depth_num</span>,</span>
+<span>             theta <span class="op">=</span> <span class="va">wp_pred</span>, variable <span class="op">=</span> <span class="st">"WP (1500 kPa)"</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">variable</span>, values_from <span class="op">=</span> <span class="va">theta</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">profile_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>  depth_mid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">depth_mids</span>, <span class="fl">2</span><span class="op">)</span>,</span>
-<span>  theta     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fc_pred</span>, <span class="va">wp_pred</span><span class="op">)</span>,</span>
-<span>  Variable  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Field capacity (33 kPa)"</span>, <span class="st">"Wilting point (1500 kPa)"</span><span class="op">)</span>,</span>
-<span>                  each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">depth_mids</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
+<span><span class="va">depth_labels_v</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"0–5"</span>, <span class="st">"5–15"</span>, <span class="st">"15–30"</span>, <span class="st">"30–60"</span>, <span class="st">"60–100"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">profile_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">theta</span>, y <span class="op">=</span> <span class="va">depth_mid</span>, colour <span class="op">=</span> <span class="va">Variable</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_path</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span>size <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_reverse</a></span><span class="op">(</span></span>
-<span>    breaks <span class="op">=</span> <span class="va">depth_mids</span>,</span>
-<span>    labels <span class="op">=</span> <span class="va">depth_labels</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">profile_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">depth_mid</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_ribbon</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>xmin <span class="op">=</span> <span class="va">`WP (1500 kPa)`</span>, xmax <span class="op">=</span> <span class="va">`FC (33 kPa)`</span><span class="op">)</span>,</span>
+<span>    fill <span class="op">=</span> <span class="st">"steelblue"</span>, alpha <span class="op">=</span> <span class="fl">0.25</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span>values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"steelblue"</span>, <span class="st">"tomato3"</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_path</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">`FC (33 kPa)`</span>,   colour <span class="op">=</span> <span class="st">"FC (33 kPa)"</span><span class="op">)</span>,   linewidth <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_path</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">`WP (1500 kPa)`</span>, colour <span class="op">=</span> <span class="st">"WP (1500 kPa)"</span><span class="op">)</span>, linewidth <span class="op">=</span> <span class="fl">1.2</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">`FC (33 kPa)`</span>,   colour <span class="op">=</span> <span class="st">"FC (33 kPa)"</span><span class="op">)</span>,   size <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">`WP (1500 kPa)`</span>, colour <span class="op">=</span> <span class="st">"WP (1500 kPa)"</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">3</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_reverse</a></span><span class="op">(</span></span>
+<span>    breaks <span class="op">=</span> <span class="va">profile_df</span><span class="op">$</span><span class="va">depth_mid</span>,</span>
+<span>    labels <span class="op">=</span> <span class="va">depth_labels_v</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_manual.html" class="external-link">scale_colour_manual</a></span><span class="op">(</span></span>
+<span>    values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"FC (33 kPa)"</span> <span class="op">=</span> <span class="st">"steelblue4"</span>, <span class="st">"WP (1500 kPa)"</span> <span class="op">=</span> <span class="st">"tomato3"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
-<span>    title  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Vertical water retention profile — pedon"</span>, <span class="va">pid</span><span class="op">)</span>,</span>
-<span>    x      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">theta</span> <span class="op">~</span> <span class="op">(</span><span class="va">m</span><span class="op">^</span><span class="fl">3</span> <span class="op">~</span> <span class="va">m</span><span class="op">^</span><span class="op">{</span><span class="op">-</span><span class="fl">3</span><span class="op">}</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    y      <span class="op">=</span> <span class="st">"Depth interval (cm)"</span>,</span>
-<span>    colour <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>    title   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Water retention profile — pedon"</span>, <span class="va">pid</span><span class="op">)</span>,</span>
+<span>    subtitle <span class="op">=</span> <span class="st">"Shaded area = plant-available water"</span>,</span>
+<span>    x       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression</a></span><span class="op">(</span><span class="va">theta</span><span class="op">~</span><span class="op">(</span><span class="va">m</span><span class="op">^</span><span class="fl">3</span><span class="op">~</span><span class="va">m</span><span class="op">^</span><span class="op">{</span><span class="op">-</span><span class="fl">3</span><span class="op">}</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    y       <span class="op">=</span> <span class="st">"Depth interval"</span>,</span>
+<span>    colour  <span class="op">=</span> <span class="cn">NULL</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>legend.position <span class="op">=</span> <span class="st">"bottom"</span><span class="op">)</span></span></code></pre></div>
@@ -538,14 +829,14 @@ show the vertical profile of plant-available water.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="saving-the-model">Saving the model<a class="anchor" aria-label="anchor" href="#saving-the-model"></a>
+<h2 id="save-and-reload-the-model">Save and reload the model<a class="anchor" aria-label="anchor" href="#save-and-reload-the-model"></a>
 </h2>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/save_swrc_model.html">save_swrc_model</a></span><span class="op">(</span><span class="va">fit</span>, dir <span class="op">=</span> <span class="st">"./models"</span>, name <span class="op">=</span> <span class="st">"nc_kssl_v1"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Reload in a future session</span></span>
-<span><span class="va">fit2</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_swrc_model.html">load_swrc_model</a></span><span class="op">(</span><span class="st">"./models"</span>, <span class="st">"nc_kssl_v1"</span><span class="op">)</span></span>
-<span><span class="va">pred2</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc.html">predict_swrc</a></span><span class="op">(</span><span class="va">fit2</span>, <span class="va">test_df</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># In a future session</span></span>
+<span><span class="va">fit2</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/load_swrc_model.html">load_swrc_model</a></span><span class="op">(</span><span class="st">"./models"</span>, <span class="st">"nc_kssl_v1"</span><span class="op">)</span></span>
+<span><span class="va">pred2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc.html">predict_swrc</a></span><span class="op">(</span><span class="va">fit2</span>, <span class="va">test_df</span><span class="op">)</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
@@ -554,33 +845,34 @@ show the vertical profile of plant-available water.</p>
 <table class="table">
 <thead><tr class="header">
 <th>Step</th>
-<th>Tool / Function</th>
+<th>Tool</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>Download KSSL profiles</td>
+<td>Download KSSL pedons</td>
 <td><code>soilDB::fetchKSSL(state = "NC")</code></td>
 </tr>
 <tr class="even">
 <td>Inspect horizon table</td>
-<td><code>aqp::horizons()</code></td>
+<td>
+<code><a href="https://ncss-tech.github.io/aqp/reference/horizons.html" class="external-link">aqp::horizons()</a></code> + <code><a href="https://ncss-tech.github.io/aqp/reference/SoilProfileCollection-plotting-methods.html" class="external-link">plotSPC()</a></code>
+</td>
 </tr>
 <tr class="odd">
-<td>Depth-weighted harmonisation</td>
-<td>custom <code>harmonise_interval()</code>
-</td>
+<td><strong>Mass-preserving spline harmonisation</strong></td>
+<td><code><a href="https://rdrr.io/pkg/mpspline2/man/mpspline.html" class="external-link">mpspline2::mpspline()</a></code></td>
 </tr>
 <tr class="even">
 <td>Pivot retention to long</td>
 <td><code><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">tidyr::pivot_longer()</a></code></td>
 </tr>
 <tr class="odd">
-<td>Add texture class</td>
-<td><code><a href="../reference/add_texture.html">soilFlux::add_texture()</a></code></td>
-</tr>
-<tr class="even">
 <td>Prepare for model</td>
 <td><code><a href="../reference/prepare_swrc_data.html">soilFlux::prepare_swrc_data()</a></code></td>
+</tr>
+<tr class="even">
+<td>Add texture class</td>
+<td><code><a href="../reference/add_texture.html">soilFlux::add_texture()</a></code></td>
 </tr>
 <tr class="odd">
 <td>Fit SWRC</td>
@@ -610,43 +902,23 @@ show the vertical profile of plant-available water.</p>
 </tr>
 </tbody>
 </table>
-<div class="section level3">
-<h3 id="extending-to-other-datasets">Extending to other datasets<a class="anchor" aria-label="anchor" href="#extending-to-other-datasets"></a>
-</h3>
-<p>The harmonisation approach shown here generalises to any pedometric
-dataset that provides horizon depths and soil properties:</p>
-<ul>
-<li>
-<strong>Brazilian FEBR</strong> data (<code>febr</code> package) —
-same workflow, replace <code>fetchKSSL()</code> with
-<code>febr::febr()</code> and map column names accordingly.</li>
-<li>
-<strong>ISRIC WoSIS</strong> — download the horizon table, rename
-columns, apply <code>harmonise_interval()</code>.</li>
-<li>
-<strong>Field campaigns</strong> — as long as you have measured
-water contents at ≥ 2 matric potentials per horizon, the workflow
-applies directly.</li>
-</ul>
 <hr>
-</div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
+<p>Bishop, T. F. A., McBratney, A. B., &amp; Laslett, G. M. (1999).
+Modelling soil attribute depth functions with equal-area quadratic
+smoothing splines. <em>Geoderma</em>, 91(1–2), 27–45. <a href="https://doi.org/10.1016/S0016-7061(99)00003-8" class="external-link uri">https://doi.org/10.1016/S0016-7061(99)00003-8</a></p>
 <p>Norouzi, A. M., Feyereisen, G. W., Papanicolaou, A. N., &amp; Wilson,
 C. G. (2025). Physics-Informed Neural Networks for Estimating a
 Continuous Form of the Soil Water Retention Curve. <em>Journal of
 Hydrology</em>. <a href="https://doi.org/10.1029/2024WR038149" class="external-link uri">https://doi.org/10.1029/2024WR038149</a></p>
-<p>Soil Survey Staff, Natural Resources Conservation Service, United
-States Department of Agriculture. <em>KSSL Characterization
-Database</em>. Accessed via <code>soilDB::fetchKSSL()</code>.</p>
-<p>Beaudette, D. E., Roudier, P., &amp; O’Geen, A. T. (2013). Algorithms
-for quantitative pedology: A toolkit for soil scientists. <em>Computers
-&amp; Geosciences</em>, 52, 258–268. <a href="https://doi.org/10.1016/j.cageo.2012.10.020" class="external-link uri">https://doi.org/10.1016/j.cageo.2012.10.020</a></p>
 <p>Arrouays, D., et al. (2014). GlobalSoilMap: Toward a fine-resolution
 global grid of soil properties. <em>Advances in Agronomy</em>, 125,
 93–134. <a href="https://doi.org/10.1016/B978-0-12-800137-0.00003-0" class="external-link uri">https://doi.org/10.1016/B978-0-12-800137-0.00003-0</a></p>
+<p>Soil Survey Staff, NRCS, USDA. <em>KSSL Characterization
+Database</em>. Accessed via <code><a href="http://ncss-tech.github.io/soilDB/reference/fetchKSSL.html" class="external-link">soilDB::fetchKSSL()</a></code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

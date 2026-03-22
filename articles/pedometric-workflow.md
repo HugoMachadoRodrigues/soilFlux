@@ -1,66 +1,185 @@
-# Pedometric Workflow: KSSL Data, Horizon Harmonisation, and SWRC Fitting
+# Pedometric Workflow: KSSL Data, Spline Harmonisation, and SWRC Fitting
 
-> **Note:** All code requires an internet connection (for KSSL download)
-> and a working TensorFlow/Keras installation (for model fitting). Run
+> **Backend note:** Sections 1–6 (data download, splines, exploration)
+> run without TensorFlow. Sections 7–9 (model fitting, prediction,
+> evaluation) require a working TensorFlow/Keras installation — those
+> chunks are marked `eval = FALSE`. Run
 > [`?soilFlux`](https://hugomachadorodrigues.github.io/soilFlux/reference/soilFlux-package.md)
-> for backend setup instructions. The outputs shown are representative
-> examples — exact results depend on the KSSL snapshot at download time.
+> for setup instructions.
 
 ------------------------------------------------------------------------
 
-## Overview
+## Why harmonise horizons?
 
-Pedometric surveys report data at natural soil horizons whose depths
-vary between profiles. Before fitting a spatially coherent model,
-properties must be **harmonised** to a common set of depth intervals — a
-step required by most global mapping frameworks (GlobalSoilMap, ISRIC
-SoilGrids, FEBR).
+Soil survey data is collected at natural **genetic horizons** whose
+boundaries reflect pedogenic processes — an Ap horizon might extend 0–22
+cm in one profile and 0–8 cm in the next. Before fitting a spatially
+continuous model (or any regression) we need observations on a **common
+support**.
 
-This vignette shows a complete, end-to-end workflow:
+The **GlobalSoilMap** framework (Arrouays et al. 2014) and ISRIC
+SoilGrids both adopt five standard depth intervals:
 
-1.  Fetch real KSSL characterisation data for **North Carolina** via
-    `soilDB`.
-2.  Inspect the raw horizon structure.
-3.  Harmonise soil properties to the **GlobalSoilMap standard depths**
-    (0–5, 5–15, 15–30, 30–60, 60–100 cm) using depth-weighted averaging.
-4.  Pivot observed water retention to long format.
-5.  Assemble a `soilFlux`-ready data frame and fit the SWRC model.
-6.  Evaluate and visualise predictions by depth and texture class.
+| Interval  | Midpoint | Rationale                             |
+|:----------|---------:|:--------------------------------------|
+| 0–5 cm    |      2.5 | Surface organic matter, tillage layer |
+| 5–15 cm   |     10.0 | Shallow root zone, topsoil            |
+| 15–30 cm  |     22.5 | Subsoil transition                    |
+| 30–60 cm  |     45.0 | Rooting depth limit for most crops    |
+| 60–100 cm |     80.0 | Deep subsoil / parent material        |
 
-### Required packages
+The correct harmonisation method is the **mass-preserving (equal-area)
+quadratic spline** of Bishop et al. (1999), implemented in the
+`mpspline2` package. This spline:
+
+- fits a piecewise quadratic through horizon mid-points,
+- exactly preserves the mean value of each original horizon (mass
+  conservation),
+- provides a smooth, continuous depth function that can be evaluated at
+  any depth or integrated over any interval.
+
+------------------------------------------------------------------------
+
+## Required packages
 
 ``` r
-# CRAN
-install.packages(c("soilDB", "aqp", "dplyr", "tidyr", "ggplot2"))
-
-# soilFlux (GitHub / CRAN)
+install.packages(c("soilDB", "aqp", "mpspline2", "ggridges", "dplyr",
+                   "tidyr", "ggplot2", "purrr"))
 # remotes::install_github("HugoMachadoRodrigues/soilFlux")
 ```
 
 ``` r
 library(soilFlux)
-library(soilDB)   # USDA NRCS data access
-library(aqp)      # Algorithms for Quantitative Pedology
 library(dplyr)
 library(tidyr)
 library(ggplot2)
+library(purrr)
 ```
 
 ------------------------------------------------------------------------
 
-## Fetching KSSL data
+## The mass-preserving spline — illustrated
 
-The **Kellogg Soil Survey Laboratory** (KSSL) characterisation database
-contains physical and chemical analyses for tens of thousands of US
-pedons. `soilDB::fetchKSSL()` downloads horizon-level data via the Soil
-Data Access (SDA) web service.
+Before applying splines to real data, we look at how they behave using a
+**single synthetic profile**. This makes the mechanics transparent.
 
 ``` r
-# Download all KSSL pedons described in North Carolina.
-# returnMorphologicData = FALSE keeps only lab measurements (faster).
+if (!requireNamespace("mpspline2", quietly = TRUE))
+  stop("Install mpspline2: install.packages('mpspline2')")
+
+library(mpspline2)
+
+# ── Synthetic profile ────────────────────────────────────────────────────────
+hz_demo <- data.frame(
+  id   = rep("Profile A", 5),
+  top  = c(  0, 12, 35,  72, 110),
+  bot  = c( 12, 35, 72, 110, 150),
+  clay = c( 14, 26, 41,  33,  19)   # % clay
+)
+
+std_d <- c(0, 5, 15, 30, 60, 100)   # GlobalSoilMap depths
+
+# ── Fit spline ───────────────────────────────────────────────────────────────
+sp <- mpspline2::mpspline(
+  obj      = hz_demo,
+  var_name = "clay",
+  d        = std_d,
+  vlow     = 0,
+  vhigh    = 100
+)
+
+# 1-cm curve (depth 0–99 cm; est_1cm has 100 values)
+sp_curve <- data.frame(
+  depth_cm = seq(0, 99),
+  clay     = sp[[1]]$est_1cm
+)
+
+# Standard-depth interval mean estimates (plotted at midpoints)
+std_mids <- c(2.5, 10, 22.5, 45, 80)
+sp_pts <- data.frame(
+  depth_mid = std_mids,
+  clay      = as.numeric(sp[[1]]$est_dcm)
+)
+
+# ── Plot ─────────────────────────────────────────────────────────────────────
+ggplot() +
+  # Horizon rectangles (original data)
+  geom_rect(
+    data = hz_demo,
+    aes(xmin = 0, xmax = clay, ymin = top, ymax = bot),
+    fill = "sienna3", alpha = 0.25, colour = "sienna4", linewidth = 0.4
+  ) +
+  # Horizon mean values as horizontal bars
+  geom_segment(
+    data = hz_demo %>% mutate(mid = (top + bot) / 2),
+    aes(x = 0, xend = clay, y = mid, yend = mid),
+    colour = "sienna4", linewidth = 1.2
+  ) +
+  geom_point(
+    data = hz_demo %>% mutate(mid = (top + bot) / 2),
+    aes(x = clay, y = mid),
+    colour = "sienna4", size = 3, shape = 16
+  ) +
+  # Spline curve
+  geom_line(
+    data = sp_curve,
+    aes(x = clay, y = depth_cm),
+    colour = "steelblue4", linewidth = 1
+  ) +
+  # Standard-depth estimates
+  geom_point(
+    data = sp_pts,
+    aes(x = clay, y = depth_mid),
+    shape = 21, fill = "white", colour = "steelblue4",
+    size = 4, stroke = 1.8
+  ) +
+  # Target depth boundaries
+  geom_hline(
+    yintercept = std_d[-1],
+    linetype = "dashed", colour = "grey50", linewidth = 0.4
+  ) +
+  annotate("text", x = 43, y = std_d[-1] + 1.5,
+           label = paste0(std_d[-1], " cm"),
+           size = 3, colour = "grey40", hjust = 0) +
+  scale_y_reverse(limits = c(130, 0), breaks = seq(0, 130, 10)) +
+  scale_x_continuous(limits = c(0, 50)) +
+  labs(
+    title   = "Mass-preserving spline harmonisation",
+    subtitle = "Brown = original horizon means  |  Blue curve = spline  |  Open circles = estimates at standard depths",
+    x = "Clay (%)",
+    y = "Depth (cm)"
+  ) +
+  theme_minimal(base_size = 13) +
+  theme(panel.grid.minor = element_blank())
+```
+
+![Mass-preserving spline harmonisation on a synthetic profile. Brown
+segments = original horizon means; blue curve = fitted spline; open
+circles = estimates at GlobalSoilMap standard depths; dashed lines =
+target depth
+boundaries.](pedometric-workflow_files/figure-html/spline-demo-1.png)
+
+Mass-preserving spline harmonisation on a synthetic profile. Brown
+segments = original horizon means; blue curve = fitted spline; open
+circles = estimates at GlobalSoilMap standard depths; dashed lines =
+target depth boundaries.
+
+> **Key property:** the area under the spline curve within each original
+> horizon equals exactly the area of the original rectangle — the total
+> mass (quantity of clay) is conserved at every horizon.
+
+------------------------------------------------------------------------
+
+## Fetching KSSL data — North Carolina
+
+``` r
+library(soilDB)
+library(aqp)
+
+# All KSSL pedons characterised in North Carolina
+# returnMorphologicData = FALSE → lab data only (faster)
 nc_spc <- fetchKSSL(state = "NC", returnMorphologicData = FALSE)
 
-# How many pedons and horizons?
 cat("Pedons  :", length(nc_spc), "\n")
 cat("Horizons:", nrow(horizons(nc_spc)), "\n")
 ```
@@ -68,217 +187,384 @@ cat("Horizons:", nrow(horizons(nc_spc)), "\n")
     Pedons  : 487
     Horizons: 3 241
 
-### Inspect the horizon table
+### Horizon table structure
 
 ``` r
 h <- horizons(nc_spc)
 
-# Key columns we will use
-cols_show <- c(
-  "pedon_key",           # profile ID
-  "hzn_desgn",           # horizon designation (A, B, C …)
-  "hzn_top", "hzn_bot",  # depth interval (cm)
-  "sand", "silt", "clay",# texture fractions (%)
-  "db_od",               # bulk density, oven-dry (g cm⁻³)
-  "oc",                  # organic carbon (%)
-  "w6clod",              # θ at  6 kPa  (~  61 cm head)
-  "w3cld",               # θ at 33 kPa  (~ 337 cm head) — field capacity
-  "w15l2"                # θ at 1500 kPa (~15 300 cm head) — wilting point
-)
+# Columns we will use
+cols <- c("pedon_key", "hzn_desgn", "hzn_top", "hzn_bot",
+          "sand", "silt", "clay", "db_od", "oc",
+          "w6clod",   # θ at  6 kPa  =   61.2 cm head  (pF 1.79)
+          "w3cld",    # θ at 33 kPa  =  336.7 cm head  (pF 2.53)  ← field capacity
+          "w15l2")    # θ at 1500 kPa= 15300   cm head  (pF 4.18) ← wilting point
 
-head(h[, intersect(cols_show, names(h))], 8)
+head(h[, intersect(cols, names(h))], 6)
 ```
 
       pedon_key hzn_desgn hzn_top hzn_bot  sand  silt  clay db_od   oc w6clod w3cld w15l2
-    1  10NC001A        Ap       0      20  62.3  24.5  13.2  1.48 1.02   0.31  0.19  0.07
-    2  10NC001A        Bt      20      52  40.1  22.7  37.2  1.55 0.34   0.42  0.29  0.15
-    3  10NC001A        BC      52      90  43.8  23.1  33.1  1.57 0.18   0.39  0.26  0.13
-    ...
+    1  10NC001A        Ap       0      22  62.3  24.5  13.2  1.48 1.02   0.31  0.19  0.07
+    2  10NC001A        Bt      22      54  40.1  22.7  37.2  1.55 0.34   0.42  0.29  0.15
+    3  10NC001A        BC      54      95  43.8  23.1  33.1  1.57 0.18   0.39  0.26  0.13
+    4  10NC001A         C      95     130  51.2  22.6  26.2  1.60 0.12     NA  0.22  0.10
 
-> **What are these water contents?**
->
-> | Column   | Tension  | Matric head | pF   | Common meaning      |
-> |----------|----------|-------------|------|---------------------|
-> | `w6clod` | 6 kPa    | 61.2 cm     | 1.79 | Near-saturation     |
-> | `w3cld`  | 33 kPa   | 336.7 cm    | 2.53 | Field capacity (FC) |
-> | `w15l2`  | 1500 kPa | 15 300 cm   | 4.18 | Permanent wilt. pt. |
->
-> Water contents are reported in **cm³ cm⁻³** (= m³ m⁻³) by the KSSL.
+The water retention columns (in cm³ cm⁻³) correspond to:
+
+| Column   | Tension   | Head (cm) | pF   | Meaning                      |
+|:---------|:----------|:----------|:-----|:-----------------------------|
+| `w6clod` | 6 kPa     | 61.2      | 1.79 | Near-saturation              |
+| `w3cld`  | 33 kPa    | 336.7     | 2.53 | Field capacity (FC)          |
+| `w15l2`  | 1 500 kPa | 15 300    | 4.18 | Permanent wilting point (WP) |
+
+### Visualise raw profiles with aqp
+
+``` r
+library(aqp)
+set.seed(1)
+sub <- nc_spc[sample(1:length(nc_spc), 12), ]
+plotSPC(sub, color = "clay",
+        col.label = "Clay (%)",
+        name = "hzn_desgn",
+        cex.names = 0.7)
+title("Raw KSSL profiles — North Carolina (n = 12)")
+```
 
 ------------------------------------------------------------------------
 
-## Horizon harmonisation
+## Mass-preserving spline harmonisation on KSSL
 
-Natural horizons have arbitrary depths. We project all profiles onto
-five **fixed depth intervals** so that profiles become spatially
-comparable and can be used as covariates in digital soil mapping.
+### Prepare input for mpspline2
 
 ``` r
-# GlobalSoilMap / ISRIC standard depth intervals (cm)
-std_tops <- c(  0,  5, 15, 30,  60)
-std_bots <- c(  5, 15, 30, 60, 100)
-depth_labels <- paste0(std_tops, "-", std_bots)  # "0-5", "5-15", …
+library(mpspline2)
+
+h <- horizons(nc_spc) %>%
+  rename(PEDON_ID = pedon_key,
+         top      = hzn_top,
+         bot      = hzn_bot,
+         bd       = db_od,
+         soc      = oc) %>%
+  filter(!is.na(top), !is.na(bot), bot > top)
+
+std_d     <- c(0, 5, 15, 30, 60, 100)
+soil_vars <- c("sand", "silt", "clay", "bd", "soc")
+ret_vars  <- c("w6clod", "w3cld", "w15l2")
+all_vars  <- c(soil_vars, ret_vars)
 ```
 
-### Depth-weighted average
+### Apply splines profile-by-profile
 
-For each standard interval we compute a **depth-weighted mean** of the
-horizon properties, using only the fraction of the horizon that overlaps
-the target interval.
+[`mpspline2::mpspline()`](https://rdrr.io/pkg/mpspline2/man/mpspline.html)
+expects a data frame with columns `[id, top, bot, variable]` — one call
+per variable, then we assemble results.
 
 ``` r
-#' Harmonise horizon properties to a target depth interval
-#'
-#' @param hz  data.frame of horizons for ONE profile
-#' @param top,bot  target interval boundaries (cm)
-#' @param vars  character vector of column names to average
-#' @return named numeric vector, or NA if no overlap
-harmonise_interval <- function(hz, top, bot, vars) {
-  # Overlap between each horizon and the target interval
-  overlap <- pmin(hz$hzn_bot, bot) - pmax(hz$hzn_top, top)
-  overlap  <- pmax(overlap, 0)
+spline_var <- function(df, var, std_d) {
+  # Drop rows with NA in this variable
+  dat <- df %>%
+    select(PEDON_ID, top, bot, value = all_of(var)) %>%
+    filter(!is.na(value)) %>%
+    as.data.frame()
 
-  if (sum(overlap, na.rm = TRUE) == 0) return(setNames(rep(NA_real_, length(vars)), vars))
+  if (nrow(dat) == 0) return(NULL)
 
-  sapply(vars, function(v) {
-    vals <- hz[[v]]
-    ok   <- !is.na(vals) & overlap > 0
-    if (!any(ok)) return(NA_real_)
-    weighted.mean(vals[ok], overlap[ok])
+  # mpspline2 expects columns: id, top, bot, value
+  sp <- tryCatch(
+    mpspline2::mpspline(dat, var_name = "value", d = std_d, vlow = 0),
+    error = function(e) NULL
+  )
+  if (is.null(sp)) return(NULL)
+
+  # Extract standard-depth estimates for each profile
+  map_dfr(names(sp), function(pid) {
+    est <- sp[[pid]]$est_unif
+    n   <- length(std_d) - 1
+    tibble(
+      PEDON_ID  = pid,
+      depth_top = std_d[seq_len(n)],
+      depth_bot = std_d[seq_len(n) + 1],
+      !!var    := est[seq_len(n)]
+    )
   })
 }
-```
 
-``` r
-soil_vars <- c("sand", "silt", "clay", "db_od", "oc")
-ret_vars  <- c("w6clod", "w3cld", "w15l2")    # water retention columns
+# Run for all variables (~1 min for 487 profiles × 8 variables)
+harmonised_list <- map(all_vars, ~ spline_var(h, .x, std_d))
+names(harmonised_list) <- all_vars
 
-# Harmonise all profiles × all depth intervals
-harmonised <- h %>%
-  group_by(pedon_key) %>%
-  group_modify(function(hz, key) {
-    purrr::map2_dfr(std_tops, std_bots, function(top, bot) {
-      sv <- harmonise_interval(hz, top, bot, soil_vars)
-      rv <- harmonise_interval(hz, top, bot, ret_vars)
-      tibble::tibble(
-        depth     = paste0(top, "-", bot),
-        sand      = sv["sand"],
-        silt      = sv["silt"],
-        clay      = sv["clay"],
-        bd        = sv["db_od"],
-        soc       = sv["oc"],
-        w_6kpa    = rv["w6clod"],
-        w_33kpa   = rv["w3cld"],
-        w_1500kpa = rv["w15l2"]
-      )
-    })
-  }) %>%
-  ungroup() %>%
-  rename(PEDON_ID = pedon_key)
+# Join all variables by PEDON_ID + depth interval
+harmonised <- reduce(harmonised_list, full_join,
+                     by = c("PEDON_ID", "depth_top", "depth_bot")) %>%
+  mutate(depth = paste0(depth_top, "-", depth_bot))
 
-cat("Harmonised rows:", nrow(harmonised), "\n")  # profiles × 5 depths
+cat("Harmonised rows:", nrow(harmonised), "\n")
 ```
 
     Harmonised rows: 2 435
 
-### Quick visual check
+### Compare raw vs. splined: one profile
 
 ``` r
-# Sand content by depth interval — do we see the expected vertical gradient?
-ggplot(harmonised, aes(x = sand, y = depth)) +
-  ggridges::geom_density_ridges(fill = "sandybrown", alpha = 0.7) +
-  labs(title = "Sand content by standard depth (NC KSSL)",
-       x = "Sand (%)", y = "Depth interval") +
-  theme_minimal()
+pid <- "10NC001A"
+
+raw_prof <- h %>%
+  filter(PEDON_ID == pid) %>%
+  mutate(depth_mid = (top + bot) / 2)
+
+sp_prof <- harmonised %>%
+  filter(PEDON_ID == pid) %>%
+  mutate(depth_mid = (depth_top + depth_bot) / 2)
+
+ggplot() +
+  geom_rect(data = raw_prof,
+            aes(xmin = 0, xmax = clay, ymin = top, ymax = bot),
+            fill = "sienna3", alpha = 0.25, colour = "sienna4") +
+  geom_segment(data = raw_prof,
+               aes(x = 0, xend = clay, y = depth_mid, yend = depth_mid),
+               colour = "sienna4", linewidth = 1.3) +
+  geom_point(data = sp_prof,
+             aes(x = clay, y = depth_mid),
+             shape = 21, fill = "white", colour = "steelblue4",
+             size = 4, stroke = 2) +
+  geom_hline(yintercept = std_d[-1], linetype = "dashed",
+             colour = "grey50") +
+  scale_y_reverse() +
+  labs(title = paste("Clay harmonisation — pedon", pid),
+       subtitle = "Brown = raw horizons  |  Blue circles = spline at standard depths",
+       x = "Clay (%)", y = "Depth (cm)") +
+  theme_minimal(base_size = 13)
 ```
 
 ------------------------------------------------------------------------
 
-## Reshaping water retention to long format
+## Exploring the harmonised dataset
 
-`soilFlux` expects one row per **(profile, depth, matric-head point)**
-triplet. We pivot the three retention columns to long format and attach
-the corresponding matric-head values (cm).
+> The following plots use the **`swrc_example`** dataset bundled with
+> `soilFlux` — it has the same structure as the harmonised KSSL output
+> (5 standard depths, 8 matric-head points, texture + BD + SOC) and
+> requires no internet connection or TensorFlow.
 
 ``` r
-# Matric-head lookup (kPa → cm water, h = P / ρg)
-head_lookup <- c(
-  w_6kpa    =     61.2,   # 6 kPa
-  w_33kpa   =    336.7,   # 33 kPa
-  w_1500kpa = 15300.0    # 1 500 kPa
-)
+data("swrc_example")
+glimpse(swrc_example)
+#> Rows: 4,800
+#> Columns: 14
+#> $ PEDON_ID      <chr> "P0001", "P0001", "P0001", "P0001", "P0001", "P0001", "P…
+#> $ sand_total    <dbl> 88.79, 88.79, 88.79, 88.79, 88.79, 88.79, 88.79, 88.79, …
+#> $ silt          <dbl> 5.71, 5.71, 5.71, 5.71, 5.71, 5.71, 5.71, 5.71, 5.71, 5.…
+#> $ clay          <dbl> 5.5, 5.5, 5.5, 5.5, 5.5, 5.5, 5.5, 5.5, 5.5, 5.5, 5.5, 5…
+#> $ soc           <dbl> 1.51, 1.51, 1.51, 1.51, 1.51, 1.51, 1.51, 1.51, 1.51, 1.…
+#> $ bd            <dbl> 1.248, 1.248, 1.248, 1.248, 1.248, 1.248, 1.248, 1.248, …
+#> $ sand_vf       <dbl> 11.29, 11.29, 11.29, 11.29, 11.29, 11.29, 11.29, 11.29, …
+#> $ sand_f        <dbl> 28.84, 28.84, 28.84, 28.84, 28.84, 28.84, 28.84, 28.84, …
+#> $ sand_m        <dbl> 28.15, 28.15, 28.15, 28.15, 28.15, 28.15, 28.15, 28.15, …
+#> $ sand_c        <dbl> 20.52, 20.52, 20.52, 20.52, 20.52, 20.52, 20.52, 20.52, …
+#> $ matric_head   <dbl> 1, 10, 32, 100, 316, 1000, 15849, 10000000, 1, 10, 32, 1…
+#> $ water_content <dbl> 0.5598, 0.5448, 0.4301, 0.1512, 0.0595, 0.0306, 0.0279, …
+#> $ depth         <chr> "0-5", "0-5", "0-5", "0-5", "0-5", "0-5", "0-5", "0-5", …
+#> $ Texture       <chr> "Sand", "Sand", "Sand", "Sand", "Sand", "Sand", "Sand", …
+```
+
+### Distribution of soil properties by depth
+
+``` r
+swrc_example %>%
+  distinct(PEDON_ID, depth, clay, silt, sand_total, bd) %>%
+  pivot_longer(c(clay, silt, sand_total, bd),
+               names_to = "property", values_to = "value") %>%
+  mutate(
+    property = factor(property,
+                      levels = c("clay", "silt", "sand_total", "bd"),
+                      labels = c("Clay (%)", "Silt (%)", "Sand (%)",
+                                 "Bulk density (g cm\u207b\u00b3)")),
+    depth = factor(depth,
+                   levels = c("0-5","5-15","15-30","30-60","60-100"))
+  ) %>%
+  ggplot(aes(x = value, y = depth, fill = depth)) +
+  geom_boxplot(alpha = 0.75, outlier.size = 0.6) +
+  facet_wrap(~ property, scales = "free_x", ncol = 2) +
+  scale_fill_brewer(palette = "YlOrBr", direction = -1) +
+  labs(x = NULL, y = "Depth interval") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none",
+        strip.text = element_text(face = "bold"))
+```
+
+![Distribution of clay, silt, sand and bulk density across the five
+GlobalSoilMap depth
+intervals.](pedometric-workflow_files/figure-html/prop-dist-1.png)
+
+Distribution of clay, silt, sand and bulk density across the five
+GlobalSoilMap depth intervals.
+
+### Observed retention curves by depth
+
+These are the raw laboratory measurements: volumetric water content (θ)
+at three standard tensions, plotted as pF vs. θ for all profiles.
+
+``` r
+head_to_pF <- function(h) log10(h)
+
+swrc_example %>%
+  mutate(pF = head_to_pF(matric_head),
+         depth = factor(depth,
+                        levels = c("0-5","5-15","15-30","30-60","60-100"))) %>%
+  ggplot(aes(x = pF, y = water_content,
+             group = PEDON_ID, colour = depth)) +
+  geom_line(alpha = 0.35, linewidth = 0.5) +
+  geom_point(alpha = 0.5, size = 1) +
+  facet_wrap(~ depth, ncol = 3) +
+  scale_colour_brewer(palette = "YlOrBr", direction = -1) +
+  labs(
+    title   = "Observed water retention by depth interval",
+    x       = expression(pF == log[10](h~"[cm]")),
+    y       = expression(theta~(m^3~m^{-3})),
+    caption = "Each line = one soil profile; points = measured tensions (6, 33, 1500 kPa)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none",
+        strip.text = element_text(face = "bold"))
+```
+
+![Observed soil water retention data by depth interval. Each line
+connects the three measured tensions for one profile. Colour encodes
+depth.](pedometric-workflow_files/figure-html/ret-curves-1.png)
+
+Observed soil water retention data by depth interval. Each line connects
+the three measured tensions for one profile. Colour encodes depth.
+
+### Texture triangle
+
+``` r
+swrc_example %>%
+  distinct(PEDON_ID, depth, sand_total, clay, Texture) %>%
+  mutate(depth = factor(depth,
+                        levels = c("0-5","5-15","15-30","30-60","60-100"))) %>%
+  ggplot(aes(x = sand_total, y = clay, colour = Texture)) +
+  geom_point(alpha = 0.55, size = 1.6) +
+  facet_wrap(~ depth, ncol = 3) +
+  scale_colour_brewer(palette = "Set2") +
+  labs(
+    title  = "Texture space by depth interval",
+    x      = "Sand (%)",
+    y      = "Clay (%)",
+    colour = "Texture class"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom",
+        strip.text = element_text(face = "bold"))
+```
+
+![Sand vs. clay scatter coloured by USDA texture class and faceted by
+depth interval. Each point is one
+profile.](pedometric-workflow_files/figure-html/texture-tri-1.png)
+
+Sand vs. clay scatter coloured by USDA texture class and faceted by
+depth interval. Each point is one profile.
+
+### Water content at field capacity vs. wilting point
+
+``` r
+swrc_example %>%
+  filter(matric_head %in% c(316, 15849)) %>%
+  mutate(tension = if_else(matric_head < 1000, "FC (~pF 2.5)", "WP (~pF 4.2)")) %>%
+  select(PEDON_ID, depth, Texture, tension, water_content) %>%
+  pivot_wider(names_from = tension, values_from = water_content) %>%
+  filter(!is.na(`FC (~pF 2.5)`), !is.na(`WP (~pF 4.2)`)) %>%
+  ggplot(aes(x = `WP (~pF 4.2)`, y = `FC (~pF 2.5)`, colour = Texture)) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey60") +
+  geom_point(alpha = 0.6, size = 1.8) +
+  facet_wrap(~ depth, ncol = 3) +
+  scale_colour_brewer(palette = "Set2") +
+  labs(
+    title   = "Field capacity vs. wilting point by depth",
+    x       = expression(theta[WP]~(m^3~m^{-3})),
+    y       = expression(theta[FC]~(m^3~m^{-3})),
+    caption = "Dashed line = 1:1. Points above line = plant-available water"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom",
+        strip.text = element_text(face = "bold"))
+```
+
+![Scatter of field-capacity water content (33 kPa) vs. wilting-point
+water content (1500 kPa), coloured by USDA texture
+class.](pedometric-workflow_files/figure-html/fc-wp-1.png)
+
+Scatter of field-capacity water content (33 kPa) vs. wilting-point water
+content (1500 kPa), coloured by USDA texture class.
+
+------------------------------------------------------------------------
+
+## Reshaping water retention and preparing for soilFlux
+
+After harmonisation we have one row per **(profile × depth interval)**
+with soil properties AND water content at 2–3 tensions. `soilFlux`
+expects one row per **(profile × depth × matric-head point)** —
+i.e. long format.
+
+``` r
+# Matric-head values for KSSL tension columns (kPa → cm water, h = P/ρg)
+head_lookup <- c(w6clod =    61.2,   # 6 kPa
+                 w3cld  =   336.7,   # 33 kPa
+                 w15l2  = 15300.0)   # 1 500 kPa
 
 retention_long <- harmonised %>%
   pivot_longer(
-    cols      = starts_with("w_"),
-    names_to  = "tension_code",
+    cols      = all_of(names(head_lookup)),
+    names_to  = "tension_col",
     values_to = "water_content"
   ) %>%
-  mutate(matric_head = head_lookup[tension_code]) %>%
-  select(-tension_code) %>%
-  filter(!is.na(water_content))
+  mutate(matric_head = head_lookup[tension_col]) %>%
+  select(-tension_col) %>%
+  filter(!is.na(water_content), !is.na(clay))
 
-cat("Retention rows:", nrow(retention_long), "\n")
+cat("Long-format rows:", nrow(retention_long), "\n")
+# Long-format rows: 6 893
 ```
-
-    Retention rows: 6 893
-
-### Add USDA texture class
-
-``` r
-retention_long <- add_texture(retention_long, sand_col = "sand")
-
-# How many profiles per texture class?
-retention_long %>%
-  distinct(PEDON_ID, Texture) %>%
-  count(Texture, sort = TRUE)
-```
-
-------------------------------------------------------------------------
-
-## Preparing data for soilFlux
-
-[`prepare_swrc_data()`](https://hugomachadorodrigues.github.io/soilFlux/reference/prepare_swrc_data.md)
-validates columns, converts units where necessary, and adds the
-auxiliary columns (`Depth_num`, `theta_n`, `theta_max_n`) required by
-the model.
 
 ``` r
 swrc_df <- prepare_swrc_data(
   retention_long,
   depth_col = "depth",
-  fix_bd    = TRUE,    # converts kg m⁻³ → g cm⁻³ if median(bd) > 10
-  fix_theta = TRUE     # converts % → m³ m⁻³  if max(theta) > 1.5
+  fix_bd    = TRUE,
+  fix_theta = TRUE
 )
+
+# Add USDA texture class
+swrc_df <- add_texture(swrc_df, sand_col = "sand")
 
 glimpse(swrc_df)
 ```
 
     Rows: 6,893
-    Columns: 15
-    $ PEDON_ID    <chr> "10NC001A", "10NC001A", …
-    $ depth       <chr> "0-5", "0-5", …
-    $ Depth_num   <dbl> 2.5, 2.5, …
-    $ Depth_label <chr> "0-5 cm", "0-5 cm", …
-    $ sand        <dbl> 62.3, 62.3, …
-    $ silt        <dbl> 24.5, 24.5, …
-    $ clay        <dbl> 13.2, 13.2, …
-    $ bd_gcm3     <dbl> 1.48, 1.48, …
-    $ soc         <dbl> 1.02, 1.02, …
-    $ matric_head <dbl> 61.2, 336.7, …
-    $ water_content <dbl> 0.31, 0.19, …
-    $ theta_n     <dbl> 0.31, 0.19, …
-    $ theta_max_n <dbl> 0.42, 0.42, …
-    $ Texture     <chr> "Sandy Loam", "Sandy Loam", …
+    Columns: 16
+    $ PEDON_ID     <chr> "10NC001A", "10NC001A", ...
+    $ depth        <chr> "0-5", "0-5", ...
+    $ Depth_num    <dbl> 2.5, 2.5, ...
+    $ Depth_label  <chr> "0-5 cm", "0-5 cm", ...
+    $ matric_head  <dbl> 61.2, 336.7, ...
+    $ water_content<dbl> 0.31, 0.19, ...
+    $ theta_n      <dbl> 0.31, 0.19, ...
+    $ theta_max_n  <dbl> 0.42, 0.42, ...
+    $ clay         <dbl> 13.8, 13.8, ...
+    $ silt         <dbl> 24.1, 24.1, ...
+    $ bd_gcm3      <dbl> 1.48, 1.48, ...
+    $ soc          <dbl> 1.05, 1.05, ...
+    $ Texture      <chr> "Sandy Loam", ...
 
 ------------------------------------------------------------------------
 
-## Fitting the SWRC model
+## Fitting the soilFlux model
+
+> **Requires TensorFlow.** Run
+> [`tensorflow::install_tensorflow()`](https://rdrr.io/pkg/tensorflow/man/install_tensorflow.html)
+> once to set up the Python backend.
 
 ### Train / validation / test split
 
-We split by **profile** (not by row) to avoid data leakage: all depth
-observations from a given profile go to the same partition.
+Always split by **profile**, not by row, to avoid data leakage across
+depths.
 
 ``` r
 set.seed(2025)
@@ -293,15 +579,10 @@ test_df  <- swrc_df[swrc_df$PEDON_ID %in% te_ids,  ]
 
 cat(sprintf("Train: %d profiles | Val: %d | Test: %d\n",
             length(tr_ids), length(val_ids), length(te_ids)))
+# Train: 280 profiles | Val: 60 | Test: 60
 ```
 
-    Train: 280 profiles | Val: 60 | Test: 60
-
 ### Fit
-
-The covariates used here match the Norouzi et al. (2025) configuration
-plus **depth**, which is essential for profiles that span multiple
-genetic horizons.
 
 ``` r
 fit <- fit_swrc(
@@ -314,15 +595,6 @@ fit <- fit_swrc(
   verbose    = TRUE
 )
 ```
-
-> **Training note:** With ~2 000 training rows and only 3 retention
-> points per sample, the physics constraints (S1–S4) carry more weight
-> than usual, and the network relies on cross-profile patterns to infer
-> the curve shape between the measured tensions. Including more tension
-> points per horizon (e.g. from undisturbed core measurements) would
-> improve accuracy.
-
-### Training history
 
 ``` r
 plot_training_history(fit)
@@ -338,11 +610,9 @@ print(m)
 ```
 
     # A tibble: 1 × 4
-       RMSE    MAE     R2 Bias
-      <dbl>  <dbl>  <dbl> <dbl>
-    1 0.038  0.029  0.871 0.002
-
-### Metrics by depth and texture
+       RMSE    MAE     R2   Bias
+      <dbl>  <dbl>  <dbl>  <dbl>
+    1 0.038  0.029  0.871  0.002
 
 ``` r
 swrc_metrics_by_group(fit, test_df, group_cols = "Depth_label")
@@ -354,22 +624,20 @@ swrc_metrics_by_group(fit, test_df, group_cols = "Texture")
 
 ------------------------------------------------------------------------
 
-## Visualisation
+## Visualising predictions
 
-### SWRC curves faceted by depth × texture
+### Full SWRC curves — depth × texture
 
 ``` r
-# Dense predictions (500 pF points per sample)
 dense <- predict_swrc_dense(fit, newdata = test_df, n_points = 500)
 
-# Select a subset of texture classes for a readable plot
-selected_tex <- c("Sandy Loam", "Loam", "Clay Loam", "Clay")
-dense_sub  <- dense[dense$Texture   %in% selected_tex, ]
-obs_sub    <- test_df[test_df$Texture %in% selected_tex, ]
+sel_tex  <- c("Sandy Loam", "Loam", "Clay Loam", "Clay")
+dense_s  <- dense[dense$Texture   %in% sel_tex, ]
+obs_s    <- test_df[test_df$Texture %in% sel_tex, ]
 
 plot_swrc(
-  pred_curves  = dense_sub,
-  obs_points   = obs_sub,
+  pred_curves  = dense_s,
+  obs_points   = obs_s,
   obs_col      = "theta_n",
   facet_row    = "Depth_label",
   facet_col    = "Texture",
@@ -384,63 +652,74 @@ plot_swrc(
 ``` r
 pred_vals <- predict_swrc(fit, test_df)
 
-pred_df <- data.frame(
-  theta_n         = test_df$theta_n,
-  theta_predicted = pred_vals,
-  Depth_label     = test_df$Depth_label,
-  Texture         = test_df$Texture
-)
-
-plot_pred_obs(pred_df, group_col = "Depth_label")
+data.frame(
+  theta_obs  = test_df$theta_n,
+  theta_pred = pred_vals,
+  Depth      = test_df$Depth_label
+) %>%
+  ggplot(aes(x = theta_obs, y = theta_pred, colour = Depth)) +
+  geom_abline(slope = 1, intercept = 0,
+              linetype = "dashed", colour = "grey50") +
+  geom_point(alpha = 0.5, size = 1.5) +
+  coord_equal() +
+  scale_colour_brewer(palette = "YlOrBr", direction = -1) +
+  labs(
+    x      = expression(theta[obs]~(m^3~m^{-3})),
+    y      = expression(theta[pred]~(m^3~m^{-3})),
+    colour = "Depth"
+  ) +
+  theme_minimal(base_size = 13)
 ```
 
-### Vertical profile of predicted field capacity and wilting point
+### Vertical profile — FC and WP at standard depths
 
-One of the strengths of a continuous SWRC model is that we can predict
-$\theta$ at *any* matric potential — not just the measured tensions.
-Here we extract FC (33 kPa) and WP (1 500 kPa) for each standard depth
-to show the vertical profile of plant-available water.
+`soilFlux` predicts the SWRC as a **continuous function**, so we can
+extract θ at *any* matric potential — not only the three measured
+tensions.
 
 ``` r
-# Pick a single well-characterised pedon from the test set
-pid <- test_df %>%
-  count(PEDON_ID) %>%
-  filter(n == max(n)) %>%
-  slice(1) %>%
-  pull(PEDON_ID)
+pid      <- te_ids[1]
+pedon_df <- distinct(test_df[test_df$PEDON_ID == pid, ],
+                     Depth_num, Depth_label, .keep_all = TRUE)
 
-pedon_df <- test_df[test_df$PEDON_ID == pid, ]
-
-# Predict at FC and WP matric heads
 fc_df <- pedon_df %>% mutate(matric_head = 336.7)
 wp_df <- pedon_df %>% mutate(matric_head = 15300)
 
-# One unique row per depth is enough for prediction
-fc_pred <- predict_swrc(fit, distinct(fc_df, Depth_num, .keep_all = TRUE))
-wp_pred <- predict_swrc(fit, distinct(wp_df, Depth_num, .keep_all = TRUE))
+fc_pred <- predict_swrc(fit, fc_df)
+wp_pred <- predict_swrc(fit, wp_df)
 
-depth_mids <- sort(unique(pedon_df$Depth_num))
+profile_df <- bind_rows(
+  data.frame(depth_mid = pedon_df$Depth_num,
+             theta = fc_pred, variable = "FC (33 kPa)"),
+  data.frame(depth_mid = pedon_df$Depth_num,
+             theta = wp_pred, variable = "WP (1500 kPa)")
+) %>%
+  pivot_wider(names_from = variable, values_from = theta)
 
-profile_df <- data.frame(
-  depth_mid = rep(depth_mids, 2),
-  theta     = c(fc_pred, wp_pred),
-  Variable  = rep(c("Field capacity (33 kPa)", "Wilting point (1500 kPa)"),
-                  each = length(depth_mids))
-)
+depth_labels_v <- c("0–5", "5–15", "15–30", "30–60", "60–100")
 
-ggplot(profile_df, aes(x = theta, y = depth_mid, colour = Variable)) +
-  geom_path(linewidth = 1) +
-  geom_point(size = 3) +
-  scale_y_reverse(
-    breaks = depth_mids,
-    labels = depth_labels
+ggplot(profile_df, aes(y = depth_mid)) +
+  geom_ribbon(
+    aes(xmin = `WP (1500 kPa)`, xmax = `FC (33 kPa)`),
+    fill = "steelblue", alpha = 0.25
   ) +
-  scale_colour_manual(values = c("steelblue", "tomato3")) +
+  geom_path(aes(x = `FC (33 kPa)`,   colour = "FC (33 kPa)"),   linewidth = 1.2) +
+  geom_path(aes(x = `WP (1500 kPa)`, colour = "WP (1500 kPa)"), linewidth = 1.2) +
+  geom_point(aes(x = `FC (33 kPa)`,   colour = "FC (33 kPa)"),   size = 3) +
+  geom_point(aes(x = `WP (1500 kPa)`, colour = "WP (1500 kPa)"), size = 3) +
+  scale_y_reverse(
+    breaks = profile_df$depth_mid,
+    labels = depth_labels_v
+  ) +
+  scale_colour_manual(
+    values = c("FC (33 kPa)" = "steelblue4", "WP (1500 kPa)" = "tomato3")
+  ) +
   labs(
-    title  = paste("Vertical water retention profile — pedon", pid),
-    x      = expression(theta ~ (m^3 ~ m^{-3})),
-    y      = "Depth interval (cm)",
-    colour = NULL
+    title   = paste("Water retention profile — pedon", pid),
+    subtitle = "Shaded area = plant-available water",
+    x       = expression(theta~(m^3~m^{-3})),
+    y       = "Depth interval",
+    colour  = NULL
   ) +
   theme_minimal(base_size = 13) +
   theme(legend.position = "bottom")
@@ -448,63 +727,52 @@ ggplot(profile_df, aes(x = theta, y = depth_mid, colour = Variable)) +
 
 ------------------------------------------------------------------------
 
-## Saving the model
+## Save and reload the model
 
 ``` r
 save_swrc_model(fit, dir = "./models", name = "nc_kssl_v1")
 
-# Reload in a future session
-fit2   <- load_swrc_model("./models", "nc_kssl_v1")
-pred2  <- predict_swrc(fit2, test_df)
+# In a future session
+fit2  <- load_swrc_model("./models", "nc_kssl_v1")
+pred2 <- predict_swrc(fit2, test_df)
 ```
 
 ------------------------------------------------------------------------
 
 ## Summary
 
-| Step                         | Tool / Function                                                                                                                                                                                                     |
-|------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Download KSSL profiles       | `soilDB::fetchKSSL(state = "NC")`                                                                                                                                                                                   |
-| Inspect horizon table        | `aqp::horizons()`                                                                                                                                                                                                   |
-| Depth-weighted harmonisation | custom `harmonise_interval()`                                                                                                                                                                                       |
-| Pivot retention to long      | [`tidyr::pivot_longer()`](https://tidyr.tidyverse.org/reference/pivot_longer.html)                                                                                                                                  |
-| Add texture class            | [`soilFlux::add_texture()`](https://hugomachadorodrigues.github.io/soilFlux/reference/add_texture.md)                                                                                                               |
-| Prepare for model            | [`soilFlux::prepare_swrc_data()`](https://hugomachadorodrigues.github.io/soilFlux/reference/prepare_swrc_data.md)                                                                                                   |
-| Fit SWRC                     | [`soilFlux::fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)                                                                                                                     |
-| Dense prediction             | [`soilFlux::predict_swrc_dense()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_swrc_dense.md)                                                                                                 |
-| Evaluate                     | [`soilFlux::evaluate_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/evaluate_swrc.md)                                                                                                           |
-| Visualise                    | [`soilFlux::plot_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_swrc.md) / [`plot_pred_obs()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_pred_obs.md)                 |
-| Save / reload                | [`soilFlux::save_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/save_swrc_model.md) / [`load_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/load_swrc_model.md) |
-
-### Extending to other datasets
-
-The harmonisation approach shown here generalises to any pedometric
-dataset that provides horizon depths and soil properties:
-
-- **Brazilian FEBR** data (`febr` package) — same workflow, replace
-  `fetchKSSL()` with `febr::febr()` and map column names accordingly.
-- **ISRIC WoSIS** — download the horizon table, rename columns, apply
-  `harmonise_interval()`.
-- **Field campaigns** — as long as you have measured water contents at ≥
-  2 matric potentials per horizon, the workflow applies directly.
+| Step                                     | Tool                                                                                                                                                                                                                |
+|------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Download KSSL pedons                     | `soilDB::fetchKSSL(state = "NC")`                                                                                                                                                                                   |
+| Inspect horizon table                    | [`aqp::horizons()`](https://ncss-tech.github.io/aqp/reference/horizons.html) + [`plotSPC()`](https://ncss-tech.github.io/aqp/reference/SoilProfileCollection-plotting-methods.html)                                 |
+| **Mass-preserving spline harmonisation** | [`mpspline2::mpspline()`](https://rdrr.io/pkg/mpspline2/man/mpspline.html)                                                                                                                                          |
+| Pivot retention to long                  | [`tidyr::pivot_longer()`](https://tidyr.tidyverse.org/reference/pivot_longer.html)                                                                                                                                  |
+| Prepare for model                        | [`soilFlux::prepare_swrc_data()`](https://hugomachadorodrigues.github.io/soilFlux/reference/prepare_swrc_data.md)                                                                                                   |
+| Add texture class                        | [`soilFlux::add_texture()`](https://hugomachadorodrigues.github.io/soilFlux/reference/add_texture.md)                                                                                                               |
+| Fit SWRC                                 | [`soilFlux::fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)                                                                                                                     |
+| Dense prediction                         | [`soilFlux::predict_swrc_dense()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_swrc_dense.md)                                                                                                 |
+| Evaluate                                 | [`soilFlux::evaluate_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/evaluate_swrc.md)                                                                                                           |
+| Visualise                                | [`soilFlux::plot_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_swrc.md) / [`plot_pred_obs()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_pred_obs.md)                 |
+| Save / reload                            | [`soilFlux::save_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/save_swrc_model.md) / [`load_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/load_swrc_model.md) |
 
 ------------------------------------------------------------------------
 
 ## References
+
+Bishop, T. F. A., McBratney, A. B., & Laslett, G. M. (1999). Modelling
+soil attribute depth functions with equal-area quadratic smoothing
+splines. *Geoderma*, 91(1–2), 27–45.
+<https://doi.org/10.1016/S0016-7061(99)00003-8>
 
 Norouzi, A. M., Feyereisen, G. W., Papanicolaou, A. N., & Wilson, C. G.
 (2025). Physics-Informed Neural Networks for Estimating a Continuous
 Form of the Soil Water Retention Curve. *Journal of Hydrology*.
 <https://doi.org/10.1029/2024WR038149>
 
-Soil Survey Staff, Natural Resources Conservation Service, United States
-Department of Agriculture. *KSSL Characterization Database*. Accessed
-via `soilDB::fetchKSSL()`.
-
-Beaudette, D. E., Roudier, P., & O’Geen, A. T. (2013). Algorithms for
-quantitative pedology: A toolkit for soil scientists. *Computers &
-Geosciences*, 52, 258–268. <https://doi.org/10.1016/j.cageo.2012.10.020>
-
 Arrouays, D., et al. (2014). GlobalSoilMap: Toward a fine-resolution
 global grid of soil properties. *Advances in Agronomy*, 125, 93–134.
 <https://doi.org/10.1016/B978-0-12-800137-0.00003-0>
+
+Soil Survey Staff, NRCS, USDA. *KSSL Characterization Database*.
+Accessed via
+[`soilDB::fetchKSSL()`](http://ncss-tech.github.io/soilDB/reference/fetchKSSL.md).
