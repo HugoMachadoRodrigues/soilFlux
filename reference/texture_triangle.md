@@ -59,7 +59,7 @@ A `ggplot` object (or `ggtern` object if `ggtern` is available).
 ## Examples
 
 ``` r
-# \donttest{
+if (FALSE) { # \dontrun{
 if (requireNamespace("ggtern", quietly = TRUE)) {
   df <- data.frame(sand_total = c(70, 20, 10),
                    silt = c(15, 50, 30),
@@ -67,5 +67,5 @@ if (requireNamespace("ggtern", quietly = TRUE)) {
                    Texture = c("Sand", "Silt Loam", "Clay"))
   p <- texture_triangle(df, color_col = "Texture")
 }
-# }
+} # }
 ```

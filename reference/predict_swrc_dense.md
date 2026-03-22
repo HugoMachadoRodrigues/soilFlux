@@ -49,7 +49,7 @@ m3/m3).
 ## Examples
 
 ``` r
-# \donttest{
+if (FALSE) { # \dontrun{
 if (reticulate::py_module_available("tensorflow")) {
   df    <- prepare_swrc_data(swrc_example, depth_col = "depth")
   fit   <- fit_swrc(df,
@@ -57,5 +57,5 @@ if (reticulate::py_module_available("tensorflow")) {
                     epochs = 2L, verbose = FALSE)
   dense <- predict_swrc_dense(fit, newdata = df, n_points = 50)
 }
-# }
+} # }
 ```

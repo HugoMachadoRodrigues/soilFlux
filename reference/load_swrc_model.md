@@ -29,7 +29,7 @@ A `swrc_fit` object (without `history` or `param_model`).
 ## Examples
 
 ``` r
-# \donttest{
+if (FALSE) { # \dontrun{
 if (reticulate::py_module_available("tensorflow")) {
   df  <- prepare_swrc_data(swrc_example, depth_col = "depth")
   fit <- fit_swrc(df,
@@ -38,5 +38,5 @@ if (reticulate::py_module_available("tensorflow")) {
   save_swrc_model(fit, dir = tempdir(), name = "model_test")
   fit2 <- load_swrc_model(tempdir(), "model_test")
 }
-# }
+} # }
 ```

@@ -39,7 +39,7 @@ Invisibly returns a named list with paths to the two files:
 ## Examples
 
 ``` r
-# \donttest{
+if (FALSE) { # \dontrun{
 if (reticulate::py_module_available("tensorflow")) {
   df  <- prepare_swrc_data(swrc_example, depth_col = "depth")
   fit <- fit_swrc(df,
@@ -47,5 +47,5 @@ if (reticulate::py_module_available("tensorflow")) {
                   epochs = 2L, verbose = FALSE)
   save_swrc_model(fit, dir = tempdir(), name = "model_test")
 }
-# }
+} # }
 ```

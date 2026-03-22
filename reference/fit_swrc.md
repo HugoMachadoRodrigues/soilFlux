@@ -202,12 +202,12 @@ An S3 object of class `swrc_fit`, a named list containing:
 ## Examples
 
 ``` r
-# \donttest{
+if (FALSE) { # \dontrun{
 if (reticulate::py_module_available("tensorflow")) {
   df  <- prepare_swrc_data(swrc_example, depth_col = "depth")
   fit <- fit_swrc(df,
                   x_inputs = c("clay", "silt", "bd_gcm3", "soc", "Depth_num"),
                   epochs = 2L, verbose = FALSE)
 }
-# }
+} # }
 ```

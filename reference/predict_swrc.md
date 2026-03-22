@@ -45,7 +45,7 @@ A numeric vector of predicted theta values (m3/m3), one per row in
 ## Examples
 
 ``` r
-# \donttest{
+if (FALSE) { # \dontrun{
 if (reticulate::py_module_available("tensorflow")) {
   df   <- prepare_swrc_data(swrc_example, depth_col = "depth")
   fit  <- fit_swrc(df,
@@ -53,5 +53,5 @@ if (reticulate::py_module_available("tensorflow")) {
                    epochs = 2L, verbose = FALSE)
   pred <- predict_swrc(fit, newdata = df)
 }
-# }
+} # }
 ```
