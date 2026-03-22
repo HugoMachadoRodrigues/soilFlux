@@ -68,6 +68,16 @@ reference:
     desc: "Example datasets"
     contents: [swrc_example]
 
+articles:
+  - title: "Get started"
+    navbar: ~
+    contents:
+      - introduction
+  - title: "Tutorials"
+    navbar: Tutorials
+    contents:
+      - pedometric-workflow
+
 footer:
   structure:
     left: developed_by
