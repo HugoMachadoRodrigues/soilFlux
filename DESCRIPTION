@@ -52,7 +52,9 @@ Suggests:
     testthat (>= 3.0.0),
     withr,
     soilDB,
-    aqp
+    aqp,
+    mpspline2,
+    ggridges
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 URL: https://github.com/HugoMachadoRodrigues/soilFlux, https://hugomachadorodrigues.github.io/soilFlux/
