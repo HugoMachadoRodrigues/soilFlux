@@ -626,12 +626,33 @@ print(m)
 1 0.038  0.029  0.871  0.002
 ```
 
-```{r metrics-depth, eval=FALSE, fig.cap="RMSE and R² by depth interval."}
-swrc_metrics_by_group(fit, test_df, group_cols = "Depth_label")
+```{r metrics-depth-code, eval=FALSE}
+pred_test <- predict_swrc(fit, test_df)
+test_aug  <- dplyr::mutate(test_df, theta_pred = pred_test)
+
+m_depth <- swrc_metrics_by_group(test_aug,
+                                  obs_col   = "theta_n",
+                                  pred_col  = "theta_pred",
+                                  group_col = "Depth_label") |>
+  dplyr::rename(model = Depth_label)
+plot_swrc_metrics(m_depth, title = "Performance by depth interval")
 ```
 
-```{r metrics-texture, eval=FALSE, fig.cap="RMSE and R² by USDA texture class."}
-swrc_metrics_by_group(fit, test_df, group_cols = "Texture")
+```{r metrics-depth-img, echo=FALSE, out.width="90%", fig.cap="RMSE, MAE and R² by depth interval on the held-out test set."}
+knitr::include_graphics("figures/metrics-depth.png")
+```
+
+```{r metrics-texture-code, eval=FALSE}
+m_tex <- swrc_metrics_by_group(test_aug,
+                                obs_col   = "theta_n",
+                                pred_col  = "theta_pred",
+                                group_col = "Texture") |>
+  dplyr::rename(model = Texture)
+plot_swrc_metrics(m_tex, title = "Performance by texture class")
+```
+
+```{r metrics-texture-img, echo=FALSE, out.width="90%", fig.cap="RMSE, MAE and R² by USDA texture class on the held-out test set."}
+knitr::include_graphics("figures/metrics-texture.png")
 ```
 
 ---
