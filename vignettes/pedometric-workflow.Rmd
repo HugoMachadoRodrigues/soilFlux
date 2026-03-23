@@ -102,9 +102,9 @@ library(mpspline2)
 # ── Synthetic profile ────────────────────────────────────────────────────────
 hz_demo <- data.frame(
   id   = rep("Profile A", 5),
-  top  = c(  0, 12, 35,  72, 110),
-  bot  = c( 12, 35, 72, 110, 150),
-  clay = c( 14, 26, 41,  33,  19)   # % clay
+  top  = c(  0,  8, 22, 55,  95),
+  bot  = c(  8, 22, 55, 95, 140),
+  clay = c( 12, 18, 34, 44,  48)   # % clay — typical Ultisol (argillic increase)
 )
 
 std_d <- c(0, 5, 15, 30, 60, 100)   # GlobalSoilMap depths
@@ -308,7 +308,7 @@ spline_var <- function(df, var, std_d) {
 
   # Extract standard-depth estimates for each profile
   map_dfr(names(sp), function(pid) {
-    est <- sp[[pid]]$est_unif
+    est <- sp[[pid]]$est_dcm   # mean value per standard-depth interval
     n   <- length(std_d) - 1
     tibble(
       PEDON_ID  = pid,
@@ -400,7 +400,11 @@ swrc_example %>%
   ggplot(aes(x = value, y = depth, fill = depth)) +
   geom_boxplot(alpha = 0.75, outlier.size = 0.6) +
   facet_wrap(~ property, scales = "free_x", ncol = 2) +
-  scale_fill_brewer(palette = "YlOrBr", direction = -1) +
+  scale_fill_manual(values = c("0-5"    = "#8B2500",
+                                "5-15"   = "#CC5500",
+                                "15-30"  = "#E8A020",
+                                "30-60"  = "#3985C8",
+                                "60-100" = "#1A4580")) +
   labs(x = NULL, y = "Depth interval") +
   theme_minimal(base_size = 12) +
   theme(legend.position = "none",
@@ -415,6 +419,12 @@ three standard tensions, plotted as pF vs. θ for all profiles.
 ```{r ret-curves, fig.height=6, fig.cap="Observed soil water retention data by depth interval. Each line connects the three measured tensions for one profile. Colour encodes depth."}
 head_to_pF <- function(h) log10(h)
 
+depth_pal <- c("0-5"    = "#8B2500",
+               "5-15"   = "#CC5500",
+               "15-30"  = "#E8A020",
+               "30-60"  = "#3985C8",
+               "60-100" = "#1A4580")
+
 swrc_example %>%
   mutate(pF = head_to_pF(matric_head),
          depth = factor(depth,
@@ -424,7 +434,7 @@ swrc_example %>%
   geom_line(alpha = 0.35, linewidth = 0.5) +
   geom_point(alpha = 0.5, size = 1) +
   facet_wrap(~ depth, ncol = 3) +
-  scale_colour_brewer(palette = "YlOrBr", direction = -1) +
+  scale_colour_manual(values = depth_pal) +
   labs(
     title   = "Observed water retention by depth interval",
     x       = expression(pF == log[10](h~"[cm]")),
