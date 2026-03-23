@@ -1,7 +1,10 @@
-# Plot a soil texture triangle (ternary diagram)
+# Plot a USDA soil texture triangle (ternary diagram)
 
-Creates a ternary diagram coloured by a grouping variable using
-`ggplot2`. Requires the `ggtern` package (not a hard dependency).
+Creates a USDA texture triangle with **filled texture-class regions**,
+USDA class boundary lines, class name labels, and optional data points —
+all using a pure `ggplot2` ternary-to-Cartesian projection (Clay at top,
+Sand at bottom-left, Silt at bottom-right). No external ternary-plot
+package is required.
 
 ## Usage
 
@@ -13,8 +16,8 @@ texture_triangle(
   clay_col = "clay",
   color_col = NULL,
   title = "Soil Texture Triangle",
-  point_size = 1.5,
-  alpha = 0.6
+  point_size = 3,
+  alpha = 0.85
 )
 ```
 
@@ -30,7 +33,9 @@ texture_triangle(
 
 - silt_col:
 
-  Column name for silt (default `"silt"`).
+  Column name for silt (default `"silt"`). Used only for data point
+  projection; silt for the background grid is derived as
+  `100 - clay - sand`.
 
 - clay_col:
 
@@ -38,7 +43,9 @@ texture_triangle(
 
 - color_col:
 
-  Column name for colouring points (default `NULL` for a single colour).
+  Column name for colouring data points (default `NULL` — points are
+  drawn in black). If the column contains USDA texture class names the
+  same USDA palette is applied automatically.
 
 - title:
 
@@ -46,26 +53,29 @@ texture_triangle(
 
 - point_size:
 
-  Point size (default `1.5`).
+  Point size (default `3.0`).
 
 - alpha:
 
-  Point transparency (default `0.6`).
+  Point transparency (default `0.85`).
 
 ## Value
 
-A `ggplot` object (or `ggtern` object if `ggtern` is available).
+A `ggplot` object.
+
+## Details
+
+The background is always coloured by USDA texture class (12-class
+USDA-inspired palette). Data points are overlaid and can be mapped to a
+separate variable via `color_col`.
 
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-if (requireNamespace("ggtern", quietly = TRUE)) {
-  df <- data.frame(sand_total = c(70, 20, 10),
-                   silt = c(15, 50, 30),
-                   clay = c(15, 30, 60),
-                   Texture = c("Sand", "Silt Loam", "Clay"))
-  p <- texture_triangle(df, color_col = "Texture")
-}
-} # }
+df <- data.frame(sand_total = c(70, 20, 10, 40),
+                 silt       = c(15, 50, 30, 40),
+                 clay       = c(15, 30, 60, 20),
+                 Texture    = c("Sandy Loam", "Silt Loam", "Clay", "Loam"))
+texture_triangle(df, color_col = "Texture")
+
 ```

@@ -338,7 +338,7 @@ USDA texture classification and triangle
 - [`add_texture()`](https://hugomachadorodrigues.github.io/soilFlux/reference/add_texture.md)
   : Add texture classification column to a data frame
 - [`texture_triangle()`](https://hugomachadorodrigues.github.io/soilFlux/reference/texture_triangle.md)
-  : Plot a soil texture triangle (ternary diagram)
+  : Plot a USDA soil texture triangle (ternary diagram)
 
 ## Save / Load
 
