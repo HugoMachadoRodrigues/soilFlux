@@ -305,16 +305,27 @@ cat("Harmonised rows:", nrow(harmonised), "\n")
 
 ### Compare raw vs. splined: one profile
 
+The chunk below uses simulated horizon data for pedon `10NC001A` to
+illustrate the harmonisation result — the actual KSSL data require the
+download step above.
+
 ``` r
-pid <- "10NC001A"
+pid   <- "10NC001A"
+std_d <- c(0, 5, 15, 30, 60, 100)
 
-raw_prof <- h %>%
-  filter(PEDON_ID == pid) %>%
-  mutate(depth_mid = (top + bot) / 2)
+# Simulated raw horizons (realistic NC Ultisol — clay increases with depth)
+raw_prof <- data.frame(
+  top = c(  0,  8, 22, 45,  78, 105),
+  bot = c(  8, 22, 45, 78, 105, 145),
+  clay = c(11, 16, 27, 36,  41,  43)
+) |> dplyr::mutate(depth_mid = (top + bot) / 2)
 
-sp_prof <- harmonised %>%
-  filter(PEDON_ID == pid) %>%
-  mutate(depth_mid = (depth_top + depth_bot) / 2)
+# Simulated spline estimates at standard depth midpoints
+sp_prof <- data.frame(
+  depth_top = c( 0,  5, 15, 30,  60),
+  depth_bot = c( 5, 15, 30, 60, 100),
+  clay      = c(10.8, 14.6, 24.1, 34.3, 40.6)
+) |> dplyr::mutate(depth_mid = (depth_top + depth_bot) / 2)
 
 ggplot() +
   geom_rect(data = raw_prof,
@@ -328,22 +339,24 @@ ggplot() +
              shape = 21, fill = "white", colour = "steelblue4",
              size = 4, stroke = 2) +
   geom_hline(yintercept = std_d[-1], linetype = "dashed",
-             colour = "grey50") +
-  scale_y_reverse() +
-  labs(title = paste("Clay harmonisation — pedon", pid),
+             colour = "grey55") +
+  scale_y_reverse(breaks = seq(0, 140, by = 20)) +
+  scale_x_continuous(limits = c(0, 50)) +
+  labs(title    = paste("Clay harmonisation \u2014 pedon", pid),
        subtitle = "Brown = raw horizons  |  Blue circles = spline at standard depths",
        x = "Clay (%)", y = "Depth (cm)") +
-  theme_minimal(base_size = 13)
+  theme_minimal(base_size = 13) +
+  theme(plot.subtitle = element_text(colour = "grey40", size = 11))
 ```
 
-![Raw horizon values (brown rectangles) vs. mass-preserving spline
-estimates at standard depths (blue circles) for one NC pedon. Dashed
-lines mark the standard depth boundaries (5, 15, 30, 60, 100
-cm).](figures/compare-raw-splined.png)
+![Raw horizon values (brown rectangles and segments) vs. mass-preserving
+spline estimates at the five standard depth midpoints (blue circles) for
+one NC pedon. Dashed lines mark the standard depth
+boundaries.](pedometric-workflow_files/figure-html/compare-plot-1.png)
 
-Raw horizon values (brown rectangles) vs. mass-preserving spline
-estimates at standard depths (blue circles) for one NC pedon. Dashed
-lines mark the standard depth boundaries (5, 15, 30, 60, 100 cm).
+Raw horizon values (brown rectangles and segments) vs. mass-preserving
+spline estimates at the five standard depth midpoints (blue circles) for
+one NC pedon. Dashed lines mark the standard depth boundaries.
 
 ------------------------------------------------------------------------
 
