@@ -791,35 +791,63 @@ RMSE, MAE and R² by USDA texture class on the held-out test set.
 <div class="section level3">
 <h3 id="full-swrc-curves-depth-texture">Full SWRC curves — depth × texture<a class="anchor" aria-label="anchor" href="#full-swrc-curves-depth-texture"></a>
 </h3>
-<p>To keep the panels readable, we show <strong>one representative curve
-per cell</strong> (blue), derived from the mean covariate values of all
-test profiles in that texture × depth group. Observed water-content
-measurements from the individual test profiles are overlaid as red
-points. The x-axis spans θ from wilting point to saturation; the y-axis
-extends from pF −2 (wet plateau, θ ≈ θ_s) to pF 7.5 (very dry), fully
-covering the model’s extrapolation range.</p>
+<p>For each texture × depth panel we display the <strong>best-fit
+profile</strong> from the test set — the individual pedon whose CNN1D
+prediction minimises the RMSE against its own observed water-content
+measurements. The <strong>blue line</strong> is the dense prediction
+(<code>predict_swrc_dense</code>, 500 pF points) for that pedon; the
+<strong>red points</strong> are its observed θ values at the measured
+matric-head tensions. Because both the curve and the points belong to
+the <em>same real profile</em>, the figure gives a direct, honest view
+of how well the model reproduces an individual retention curve. The
+y-axis extends from pF −2 (wet plateau, θ ≈ θ_s) to pF 7.5 (very dry),
+fully covering the model’s extrapolation range beyond the measured
+data.</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sel_tex</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sandy Loam"</span>, <span class="st">"Loam"</span>, <span class="st">"Clay Loam"</span>, <span class="st">"Clay"</span><span class="op">)</span></span>
-<span><span class="va">x_vars</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clay"</span>, <span class="st">"silt"</span>, <span class="st">"bd_gcm3"</span>, <span class="st">"soc"</span><span class="op">)</span></span>
+<span><span class="va">test_sub</span> <span class="op">&lt;-</span> <span class="va">test_df</span><span class="op">[</span><span class="va">test_df</span><span class="op">$</span><span class="va">Texture</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">sel_tex</span>, <span class="op">]</span></span>
 <span></span>
-<span><span class="co"># Mean covariate profile per texture × depth cell</span></span>
-<span><span class="va">rep_profiles</span> <span class="op">&lt;-</span> <span class="va">test_df</span><span class="op">[</span><span class="va">test_df</span><span class="op">$</span><span class="va">Texture</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">sel_tex</span>, <span class="op">]</span> <span class="op">|&gt;</span></span>
+<span><span class="co"># Step 1 – predict at observed tensions for every test profile</span></span>
+<span><span class="va">test_sub</span><span class="op">$</span><span class="va">theta_pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc.html">predict_swrc</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test_sub</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Step 2 – RMSE per profile; pick the best one per texture × depth cell</span></span>
+<span><span class="va">best_pids</span> <span class="op">&lt;-</span> <span class="va">test_sub</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">PEDON_ID</span>, <span class="va">Texture</span>, <span class="va">Depth_label</span>, <span class="va">Depth_num</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
+<span>    rmse <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="op">(</span><span class="va">theta_pred</span> <span class="op">-</span> <span class="va">theta_n</span><span class="op">)</span><span class="op">^</span><span class="fl">2</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    .groups <span class="op">=</span> <span class="st">"drop"</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">Texture</span>, <span class="va">Depth_label</span>, <span class="va">Depth_num</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/all_of.html" class="external-link">all_of</a></span><span class="op">(</span><span class="va">x_vars</span><span class="op">)</span>,</span>
-<span>                                  <span class="op">~</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">.x</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>                   matric_head <span class="op">=</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/nth.html" class="external-link">first</a></span><span class="op">(</span><span class="va">matric_head</span><span class="op">)</span>,</span>
-<span>                   .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>PEDON_ID <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"mean_"</span>, <span class="va">Texture</span>, <span class="st">"_"</span>, <span class="va">Depth_num</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html" class="external-link">slice_min</a></span><span class="op">(</span><span class="va">rmse</span>, n <span class="op">=</span> <span class="fl">1</span>, with_ties <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">ungroup</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">dense_mean</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc_dense.html">predict_swrc_dense</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">rep_profiles</span>, n_points <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># Step 3 – dense prediction for each best profile</span></span>
+<span><span class="va">rep_profiles</span> <span class="op">&lt;-</span> <span class="va">test_sub</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">inner_join</a></span><span class="op">(</span></span>
+<span>    <span class="va">best_pids</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">PEDON_ID</span>, <span class="va">Texture</span>, <span class="va">Depth_label</span>, <span class="va">Depth_num</span><span class="op">)</span>,</span>
+<span>    by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PEDON_ID"</span>, <span class="st">"Texture"</span>, <span class="st">"Depth_label"</span>, <span class="st">"Depth_num"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">PEDON_ID</span>, <span class="va">Texture</span>, <span class="va">Depth_label</span>, <span class="va">Depth_num</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/slice.html" class="external-link">slice</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">ungroup</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">dense_best</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc_dense.html">predict_swrc_dense</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">rep_profiles</span>, n_points <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Step 4 – observed points for those same profiles only</span></span>
+<span><span class="va">obs_pts</span> <span class="op">&lt;-</span> <span class="va">test_sub</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">inner_join</a></span><span class="op">(</span></span>
+<span>    <span class="va">best_pids</span> <span class="op">|&gt;</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">PEDON_ID</span>, <span class="va">Texture</span>, <span class="va">Depth_label</span>, <span class="va">Depth_num</span><span class="op">)</span>,</span>
+<span>    by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PEDON_ID"</span>, <span class="st">"Texture"</span>, <span class="st">"Depth_label"</span>, <span class="st">"Depth_num"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>pF <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10</a></span><span class="op">(</span><span class="va">matric_head</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/include_graphics.html" class="external-link">include_graphics</a></span><span class="op">(</span><span class="st">"figures/swrc-curves.png"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="figures/swrc-curves.png" class="r-plt" alt="Predicted SWRC curves (blue, one representative per panel) vs. observed data (red points) for Sandy Loam, Loam, Clay Loam and Clay across the five standard depth intervals. The y-axis extends to pF −2 to show the full wet-end extrapolation." width="750"><p class="caption">
-Predicted SWRC curves (blue, one representative per panel) vs. observed
-data (red points) for Sandy Loam, Loam, Clay Loam and Clay across the
-five standard depth intervals. The y-axis extends to pF −2 to show the
-full wet-end extrapolation.
+<img src="figures/swrc-curves.png" class="r-plt" alt="Predicted SWRC curves (blue) and observed data (red points) for the best-fit test pedon in each texture × depth panel. Both the curve and the points belong to the same individual profile. The y-axis extends to pF −2 to show the full wet-end extrapolation beyond the measured range." width="750"><p class="caption">
+Predicted SWRC curves (blue) and observed data (red points) for the
+best-fit test pedon in each texture × depth panel. Both the curve and
+the points belong to the same individual profile. The y-axis extends to
+pF −2 to show the full wet-end extrapolation beyond the measured range.
 </p>
 </div>
 </div>

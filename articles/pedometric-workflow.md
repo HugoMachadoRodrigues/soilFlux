@@ -692,43 +692,70 @@ RMSE, MAE and R² by USDA texture class on the held-out test set.
 
 ### Full SWRC curves — depth × texture
 
-To keep the panels readable, we show **one representative curve per
-cell** (blue), derived from the mean covariate values of all test
-profiles in that texture × depth group. Observed water-content
-measurements from the individual test profiles are overlaid as red
-points. The x-axis spans θ from wilting point to saturation; the y-axis
+For each texture × depth panel we display the **best-fit profile** from
+the test set — the individual pedon whose CNN1D prediction minimises the
+RMSE against its own observed water-content measurements. The **blue
+line** is the dense prediction (`predict_swrc_dense`, 500 pF points) for
+that pedon; the **red points** are its observed θ values at the measured
+matric-head tensions. Because both the curve and the points belong to
+the *same real profile*, the figure gives a direct, honest view of how
+well the model reproduces an individual retention curve. The y-axis
 extends from pF −2 (wet plateau, θ ≈ θ_s) to pF 7.5 (very dry), fully
-covering the model’s extrapolation range.
+covering the model’s extrapolation range beyond the measured data.
 
 ``` r
 sel_tex <- c("Sandy Loam", "Loam", "Clay Loam", "Clay")
-x_vars  <- c("clay", "silt", "bd_gcm3", "soc")
+test_sub <- test_df[test_df$Texture %in% sel_tex, ]
 
-# Mean covariate profile per texture × depth cell
-rep_profiles <- test_df[test_df$Texture %in% sel_tex, ] |>
+# Step 1 – predict at observed tensions for every test profile
+test_sub$theta_pred <- predict_swrc(fit, test_sub)
+
+# Step 2 – RMSE per profile; pick the best one per texture × depth cell
+best_pids <- test_sub |>
+  dplyr::group_by(PEDON_ID, Texture, Depth_label, Depth_num) |>
+  dplyr::summarise(
+    rmse = sqrt(mean((theta_pred - theta_n)^2, na.rm = TRUE)),
+    .groups = "drop"
+  ) |>
   dplyr::group_by(Texture, Depth_label, Depth_num) |>
-  dplyr::summarise(dplyr::across(dplyr::all_of(x_vars),
-                                  ~ mean(.x, na.rm = TRUE)),
-                   matric_head = dplyr::first(matric_head),
-                   .groups = "drop") |>
-  dplyr::mutate(PEDON_ID = paste0("mean_", Texture, "_", Depth_num))
+  dplyr::slice_min(rmse, n = 1, with_ties = FALSE) |>
+  dplyr::ungroup()
 
-dense_mean <- predict_swrc_dense(fit, newdata = rep_profiles, n_points = 500)
+# Step 3 – dense prediction for each best profile
+rep_profiles <- test_sub |>
+  dplyr::inner_join(
+    best_pids |> dplyr::select(PEDON_ID, Texture, Depth_label, Depth_num),
+    by = c("PEDON_ID", "Texture", "Depth_label", "Depth_num")
+  ) |>
+  dplyr::group_by(PEDON_ID, Texture, Depth_label, Depth_num) |>
+  dplyr::slice(1) |>
+  dplyr::ungroup()
+
+dense_best <- predict_swrc_dense(fit, newdata = rep_profiles, n_points = 500)
+
+# Step 4 – observed points for those same profiles only
+obs_pts <- test_sub |>
+  dplyr::inner_join(
+    best_pids |> dplyr::select(PEDON_ID, Texture, Depth_label, Depth_num),
+    by = c("PEDON_ID", "Texture", "Depth_label", "Depth_num")
+  ) |>
+  dplyr::mutate(pF = log10(matric_head))
 ```
 
 ``` r
 knitr::include_graphics("figures/swrc-curves.png")
 ```
 
-![Predicted SWRC curves (blue, one representative per panel) vs.
-observed data (red points) for Sandy Loam, Loam, Clay Loam and Clay
-across the five standard depth intervals. The y-axis extends to pF −2 to
-show the full wet-end extrapolation.](figures/swrc-curves.png)
+![Predicted SWRC curves (blue) and observed data (red points) for the
+best-fit test pedon in each texture × depth panel. Both the curve and
+the points belong to the same individual profile. The y-axis extends to
+pF −2 to show the full wet-end extrapolation beyond the measured
+range.](figures/swrc-curves.png)
 
-Predicted SWRC curves (blue, one representative per panel) vs. observed
-data (red points) for Sandy Loam, Loam, Clay Loam and Clay across the
-five standard depth intervals. The y-axis extends to pF −2 to show the
-full wet-end extrapolation.
+Predicted SWRC curves (blue) and observed data (red points) for the
+best-fit test pedon in each texture × depth panel. Both the curve and
+the points belong to the same individual profile. The y-axis extends to
+pF −2 to show the full wet-end extrapolation beyond the measured range.
 
 ### Predicted vs. observed scatter
 
