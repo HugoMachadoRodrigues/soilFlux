@@ -156,7 +156,7 @@ texture_triangle <- function(df,
     aes_args$colour <- as.name(color_col)
 
   ggtern::ggtern(df, do.call(ggtern::aes, aes_args)) +
-    ggplot2::geom_point(size = point_size, alpha = alpha) +
+    geom_point(size = point_size, alpha = alpha) +    # resolved at runtime: ggtern patches this
     ggplot2::labs(title = title) +
     ggtern::theme_bw()
 }
