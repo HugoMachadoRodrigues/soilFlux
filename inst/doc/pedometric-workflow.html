@@ -398,9 +398,11 @@ scatter</a></li>
 <li><a href="#vertical-profile-fc-and-wp-at-standard-depths" id="toc-vertical-profile-fc-and-wp-at-standard-depths"><span class="toc-section-number">10.3</span> Vertical profile — FC and WP at
 standard depths</a></li>
 </ul></li>
-<li><a href="#save-and-reload-the-model" id="toc-save-and-reload-the-model"><span class="toc-section-number">11</span> Save and reload the model</a></li>
-<li><a href="#summary" id="toc-summary"><span class="toc-section-number">12</span> Summary</a></li>
-<li><a href="#references" id="toc-references"><span class="toc-section-number">13</span> References</a></li>
+<li><a href="#exporting-the-continuous-swrc-data" id="toc-exporting-the-continuous-swrc-data"><span class="toc-section-number">11</span> Exporting the continuous SWRC
+data</a></li>
+<li><a href="#save-and-reload-the-model" id="toc-save-and-reload-the-model"><span class="toc-section-number">12</span> Save and reload the model</a></li>
+<li><a href="#summary" id="toc-summary"><span class="toc-section-number">13</span> Summary</a></li>
+<li><a href="#references" id="toc-references"><span class="toc-section-number">14</span> References</a></li>
 </ul>
 </div>
 
@@ -1156,19 +1158,144 @@ plant-available water capacity.
 <hr />
 </div>
 </div>
-<div id="save-and-reload-the-model" class="section level1" number="11">
-<h1><span class="header-section-number">11</span> Save and reload the
-model</h1>
-<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" tabindex="-1"></a><span class="fu">save_swrc_model</span>(fit, <span class="at">dir =</span> <span class="st">&quot;./models&quot;</span>, <span class="at">name =</span> <span class="st">&quot;nc_kssl_v1&quot;</span>)</span>
-<span id="cb34-2"><a href="#cb34-2" tabindex="-1"></a></span>
-<span id="cb34-3"><a href="#cb34-3" tabindex="-1"></a><span class="co"># In a future session</span></span>
-<span id="cb34-4"><a href="#cb34-4" tabindex="-1"></a>fit2  <span class="ot">&lt;-</span> <span class="fu">load_swrc_model</span>(<span class="st">&quot;./models&quot;</span>, <span class="st">&quot;nc_kssl_v1&quot;</span>)</span>
-<span id="cb34-5"><a href="#cb34-5" tabindex="-1"></a>pred2 <span class="ot">&lt;-</span> <span class="fu">predict_swrc</span>(fit2, test_df)</span></code></pre></div>
+<div id="exporting-the-continuous-swrc-data" class="section level1" number="11">
+<h1><span class="header-section-number">11</span> Exporting the
+continuous SWRC data</h1>
+<p><code>predict_swrc_dense()</code> returns a standard <strong>tidy
+tibble</strong> — one row per (pedon × pF point) — that can be written
+directly to CSV, Excel, or any other format. The <code>n_points</code>
+argument controls the resolution of the curve; use a higher value when
+you need finer interpolation.</p>
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" tabindex="-1"></a><span class="co"># ── 1. Generate dense curves for ALL test pedons ───────────────────────────</span></span>
+<span id="cb34-2"><a href="#cb34-2" tabindex="-1"></a><span class="co"># One representative row per pedon × depth (drop duplicate pF observations)</span></span>
+<span id="cb34-3"><a href="#cb34-3" tabindex="-1"></a>test_unique <span class="ot">&lt;-</span> dplyr<span class="sc">::</span><span class="fu">distinct</span>(test_df, PEDON_ID, Depth_label, Depth_num,</span>
+<span id="cb34-4"><a href="#cb34-4" tabindex="-1"></a>                               <span class="at">.keep_all =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb34-5"><a href="#cb34-5" tabindex="-1"></a></span>
+<span id="cb34-6"><a href="#cb34-6" tabindex="-1"></a>dense_all <span class="ot">&lt;-</span> <span class="fu">predict_swrc_dense</span>(</span>
+<span id="cb34-7"><a href="#cb34-7" tabindex="-1"></a>  fit,</span>
+<span id="cb34-8"><a href="#cb34-8" tabindex="-1"></a>  <span class="at">newdata  =</span> test_unique,</span>
+<span id="cb34-9"><a href="#cb34-9" tabindex="-1"></a>  <span class="at">n_points =</span> <span class="dv">1000</span>          <span class="co"># 1 000 pF steps from -2 to 7.6</span></span>
+<span id="cb34-10"><a href="#cb34-10" tabindex="-1"></a>)</span>
+<span id="cb34-11"><a href="#cb34-11" tabindex="-1"></a></span>
+<span id="cb34-12"><a href="#cb34-12" tabindex="-1"></a><span class="co"># The result is a long tibble with columns:</span></span>
+<span id="cb34-13"><a href="#cb34-13" tabindex="-1"></a><span class="co">#   PEDON_ID | Depth_label | Depth_num | … covariates … | pF | theta_pred</span></span>
+<span id="cb34-14"><a href="#cb34-14" tabindex="-1"></a>dplyr<span class="sc">::</span><span class="fu">glimpse</span>(dense_all)</span>
+<span id="cb34-15"><a href="#cb34-15" tabindex="-1"></a></span>
+<span id="cb34-16"><a href="#cb34-16" tabindex="-1"></a><span class="co"># ── 2. Add useful derived columns ─────────────────────────────────────────</span></span>
+<span id="cb34-17"><a href="#cb34-17" tabindex="-1"></a>dense_all <span class="ot">&lt;-</span> dense_all <span class="sc">|&gt;</span></span>
+<span id="cb34-18"><a href="#cb34-18" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(</span>
+<span id="cb34-19"><a href="#cb34-19" tabindex="-1"></a>    <span class="at">matric_head_cm =</span> soilFlux<span class="sc">::</span><span class="fu">head_from_pf</span>(pF),       <span class="co"># cm H₂O</span></span>
+<span id="cb34-20"><a href="#cb34-20" tabindex="-1"></a>    <span class="at">matric_head_kPa =</span> matric_head_cm <span class="sc">*</span> <span class="fl">0.098067</span>        <span class="co"># kPa</span></span>
+<span id="cb34-21"><a href="#cb34-21" tabindex="-1"></a>  )</span>
+<span id="cb34-22"><a href="#cb34-22" tabindex="-1"></a></span>
+<span id="cb34-23"><a href="#cb34-23" tabindex="-1"></a><span class="co"># ── 3a. Export to CSV ─────────────────────────────────────────────────────</span></span>
+<span id="cb34-24"><a href="#cb34-24" tabindex="-1"></a><span class="fu">write.csv</span>(dense_all, <span class="st">&quot;swrc_continuous_predictions.csv&quot;</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb34-25"><a href="#cb34-25" tabindex="-1"></a></span>
+<span id="cb34-26"><a href="#cb34-26" tabindex="-1"></a><span class="co"># ── 3b. Export to Excel (one sheet per texture class) ─────────────────────</span></span>
+<span id="cb34-27"><a href="#cb34-27" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">requireNamespace</span>(<span class="st">&quot;openxlsx&quot;</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)) {</span>
+<span id="cb34-28"><a href="#cb34-28" tabindex="-1"></a>  wb <span class="ot">&lt;-</span> openxlsx<span class="sc">::</span><span class="fu">createWorkbook</span>()</span>
+<span id="cb34-29"><a href="#cb34-29" tabindex="-1"></a>  <span class="cf">for</span> (tex <span class="cf">in</span> <span class="fu">unique</span>(dense_all<span class="sc">$</span>Texture)) {</span>
+<span id="cb34-30"><a href="#cb34-30" tabindex="-1"></a>    openxlsx<span class="sc">::</span><span class="fu">addWorksheet</span>(wb, <span class="at">sheetName =</span> tex)</span>
+<span id="cb34-31"><a href="#cb34-31" tabindex="-1"></a>    openxlsx<span class="sc">::</span><span class="fu">writeData</span>(wb, <span class="at">sheet =</span> tex,</span>
+<span id="cb34-32"><a href="#cb34-32" tabindex="-1"></a>                        <span class="at">x =</span> dplyr<span class="sc">::</span><span class="fu">filter</span>(dense_all, Texture <span class="sc">==</span> tex))</span>
+<span id="cb34-33"><a href="#cb34-33" tabindex="-1"></a>  }</span>
+<span id="cb34-34"><a href="#cb34-34" tabindex="-1"></a>  openxlsx<span class="sc">::</span><span class="fu">saveWorkbook</span>(wb, <span class="st">&quot;swrc_by_texture.xlsx&quot;</span>, <span class="at">overwrite =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb34-35"><a href="#cb34-35" tabindex="-1"></a>}</span>
+<span id="cb34-36"><a href="#cb34-36" tabindex="-1"></a></span>
+<span id="cb34-37"><a href="#cb34-37" tabindex="-1"></a><span class="co"># ── 3c. Wide format — one column per pF breakpoint ────────────────────────</span></span>
+<span id="cb34-38"><a href="#cb34-38" tabindex="-1"></a><span class="co"># Useful for pedotransfer-function tables or GIS attribute tables</span></span>
+<span id="cb34-39"><a href="#cb34-39" tabindex="-1"></a>pf_breaks <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>, <span class="fl">1.5</span>, <span class="fl">2.0</span>, <span class="fl">2.5</span>, <span class="fl">3.0</span>, <span class="fl">3.5</span>, <span class="fl">4.0</span>, <span class="fl">4.2</span>, <span class="fl">5.0</span>, <span class="fl">6.0</span>, <span class="fl">7.0</span>)</span>
+<span id="cb34-40"><a href="#cb34-40" tabindex="-1"></a></span>
+<span id="cb34-41"><a href="#cb34-41" tabindex="-1"></a>wide_df <span class="ot">&lt;-</span> <span class="fu">predict_swrc</span>(fit,</span>
+<span id="cb34-42"><a href="#cb34-42" tabindex="-1"></a>                        <span class="at">newdata =</span> test_unique <span class="sc">|&gt;</span></span>
+<span id="cb34-43"><a href="#cb34-43" tabindex="-1"></a>                          tidyr<span class="sc">::</span><span class="fu">uncount</span>(<span class="fu">length</span>(pf_breaks)) <span class="sc">|&gt;</span></span>
+<span id="cb34-44"><a href="#cb34-44" tabindex="-1"></a>                          dplyr<span class="sc">::</span><span class="fu">mutate</span>(</span>
+<span id="cb34-45"><a href="#cb34-45" tabindex="-1"></a>                            <span class="at">pF          =</span> <span class="fu">rep</span>(pf_breaks, <span class="fu">nrow</span>(test_unique)),</span>
+<span id="cb34-46"><a href="#cb34-46" tabindex="-1"></a>                            <span class="at">matric_head =</span> soilFlux<span class="sc">::</span><span class="fu">head_from_pf</span>(pF)</span>
+<span id="cb34-47"><a href="#cb34-47" tabindex="-1"></a>                          )) <span class="sc">|&gt;</span></span>
+<span id="cb34-48"><a href="#cb34-48" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">bind_cols</span>(</span>
+<span id="cb34-49"><a href="#cb34-49" tabindex="-1"></a>    test_unique <span class="sc">|&gt;</span></span>
+<span id="cb34-50"><a href="#cb34-50" tabindex="-1"></a>      tidyr<span class="sc">::</span><span class="fu">uncount</span>(<span class="fu">length</span>(pf_breaks)) <span class="sc">|&gt;</span></span>
+<span id="cb34-51"><a href="#cb34-51" tabindex="-1"></a>      dplyr<span class="sc">::</span><span class="fu">select</span>(PEDON_ID, Depth_label, <span class="at">pF =</span> dplyr<span class="sc">::</span><span class="fu">matches</span>(<span class="st">&quot;pF&quot;</span>))</span>
+<span id="cb34-52"><a href="#cb34-52" tabindex="-1"></a>  )</span>
+<span id="cb34-53"><a href="#cb34-53" tabindex="-1"></a></span>
+<span id="cb34-54"><a href="#cb34-54" tabindex="-1"></a><span class="co"># Or more simply, pivot the dense tibble to wide at rounded pF values:</span></span>
+<span id="cb34-55"><a href="#cb34-55" tabindex="-1"></a>wide_df <span class="ot">&lt;-</span> dense_all <span class="sc">|&gt;</span></span>
+<span id="cb34-56"><a href="#cb34-56" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">mutate</span>(<span class="at">pF_round =</span> <span class="fu">round</span>(pF, <span class="dv">1</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb34-57"><a href="#cb34-57" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">group_by</span>(PEDON_ID, Depth_label, pF_round) <span class="sc">|&gt;</span></span>
+<span id="cb34-58"><a href="#cb34-58" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">summarise</span>(<span class="at">theta_pred =</span> <span class="fu">mean</span>(theta_pred), <span class="at">.groups =</span> <span class="st">&quot;drop&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb34-59"><a href="#cb34-59" tabindex="-1"></a>  tidyr<span class="sc">::</span><span class="fu">pivot_wider</span>(<span class="at">names_from  =</span> pF_round,</span>
+<span id="cb34-60"><a href="#cb34-60" tabindex="-1"></a>                     <span class="at">names_prefix =</span> <span class="st">&quot;theta_pF&quot;</span>,</span>
+<span id="cb34-61"><a href="#cb34-61" tabindex="-1"></a>                     <span class="at">values_from =</span> theta_pred)</span>
+<span id="cb34-62"><a href="#cb34-62" tabindex="-1"></a></span>
+<span id="cb34-63"><a href="#cb34-63" tabindex="-1"></a><span class="fu">write.csv</span>(wide_df, <span class="st">&quot;swrc_wide.csv&quot;</span>, <span class="at">row.names =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+<blockquote>
+<p><strong>Tip — resolution vs. file size:</strong>
+<code>n_points = 200</code> gives smooth curves for plotting and keeps
+file size small; use <code>n_points = 2000</code> if you need to
+interpolate precisely at arbitrary matric potentials.</p>
+</blockquote>
+<p>The table summary for the dense output:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>PEDON_ID</code></td>
+<td>chr</td>
+<td>Pedon identifier</td>
+</tr>
+<tr class="even">
+<td><code>Depth_label</code></td>
+<td>chr</td>
+<td>e.g. <code>&quot;15-30 cm&quot;</code></td>
+</tr>
+<tr class="odd">
+<td><code>Depth_num</code></td>
+<td>dbl</td>
+<td>Numeric depth midpoint</td>
+</tr>
+<tr class="even">
+<td><code>clay</code>, <code>silt</code>, …</td>
+<td>dbl</td>
+<td>Soil covariates passed to the model</td>
+</tr>
+<tr class="odd">
+<td><code>pF</code></td>
+<td>dbl</td>
+<td>Log₁₀(</td>
+</tr>
+<tr class="even">
+<td><code>theta_pred</code></td>
+<td>dbl</td>
+<td>Predicted θ (m³ m⁻³)</td>
+</tr>
+</tbody>
+</table>
 <hr />
 </div>
-<div id="summary" class="section level1" number="12">
-<h1><span class="header-section-number">12</span> Summary</h1>
+<div id="save-and-reload-the-model" class="section level1" number="12">
+<h1><span class="header-section-number">12</span> Save and reload the
+model</h1>
+<div class="sourceCode" id="cb35"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" tabindex="-1"></a><span class="fu">save_swrc_model</span>(fit, <span class="at">dir =</span> <span class="st">&quot;./models&quot;</span>, <span class="at">name =</span> <span class="st">&quot;nc_kssl_v1&quot;</span>)</span>
+<span id="cb35-2"><a href="#cb35-2" tabindex="-1"></a></span>
+<span id="cb35-3"><a href="#cb35-3" tabindex="-1"></a><span class="co"># In a future session</span></span>
+<span id="cb35-4"><a href="#cb35-4" tabindex="-1"></a>fit2  <span class="ot">&lt;-</span> <span class="fu">load_swrc_model</span>(<span class="st">&quot;./models&quot;</span>, <span class="st">&quot;nc_kssl_v1&quot;</span>)</span>
+<span id="cb35-5"><a href="#cb35-5" tabindex="-1"></a>pred2 <span class="ot">&lt;-</span> <span class="fu">predict_swrc</span>(fit2, test_df)</span></code></pre></div>
+<hr />
+</div>
+<div id="summary" class="section level1" number="13">
+<h1><span class="header-section-number">13</span> Summary</h1>
 <table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
 <thead>
 <tr class="header">
 <th>Step</th>
@@ -1218,6 +1345,11 @@ model</h1>
 <code>plot_pred_obs()</code></td>
 </tr>
 <tr class="odd">
+<td><strong>Export curves (CSV / Excel / wide)</strong></td>
+<td><code>write.csv()</code> / <code>openxlsx::saveWorkbook()</code> /
+<code>tidyr::pivot_wider()</code></td>
+</tr>
+<tr class="even">
 <td>Save / reload</td>
 <td><code>soilFlux::save_swrc_model()</code> /
 <code>load_swrc_model()</code></td>
@@ -1226,8 +1358,8 @@ model</h1>
 </table>
 <hr />
 </div>
-<div id="references" class="section level1" number="13">
-<h1><span class="header-section-number">13</span> References</h1>
+<div id="references" class="section level1" number="14">
+<h1><span class="header-section-number">14</span> References</h1>
 <p>Bishop, T. F. A., McBratney, A. B., &amp; Laslett, G. M. (1999).
 Modelling soil attribute depth functions with equal-area quadratic
 smoothing splines. <em>Geoderma</em>, 91(1–2), 27–45. <a href="https://doi.org/10.1016/S0016-7061(99)00003-8" class="uri">https://doi.org/10.1016/S0016-7061(99)00003-8</a></p>
