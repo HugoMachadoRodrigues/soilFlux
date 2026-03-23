@@ -354,8 +354,7 @@ plot_swrc_metrics <- function(metrics_df,
 #' @return A `ggplot` object.
 #'
 #' @importFrom ggplot2 ggplot aes geom_line scale_colour_manual
-#'   scale_y_continuous labs theme_bw theme element_text margin
-#' @importFrom scales log1p_trans
+#'   scale_y_continuous labs theme_bw
 #' @export
 plot_training_history <- function(fit,
                                   loss_col  = "loss",

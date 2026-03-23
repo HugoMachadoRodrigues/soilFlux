@@ -2,7 +2,7 @@
 % Please edit documentation in R/texture.R
 \name{texture_triangle}
 \alias{texture_triangle}
-\title{Plot a soil texture triangle (ternary diagram)}
+\title{Plot a USDA soil texture triangle (ternary diagram)}
 \usage{
 texture_triangle(
   df,
@@ -11,8 +11,8 @@ texture_triangle(
   clay_col = "clay",
   color_col = NULL,
   title = "Soil Texture Triangle",
-  point_size = 1.5,
-  alpha = 0.6
+  point_size = 3,
+  alpha = 0.85
 )
 }
 \arguments{
@@ -20,35 +20,42 @@ texture_triangle(
 
 \item{sand_col}{Column name for sand (default \code{"sand_total"}).}
 
-\item{silt_col}{Column name for silt (default \code{"silt"}).}
+\item{silt_col}{Column name for silt (default \code{"silt"}).  Used only
+for data point projection; silt for the background grid is derived as
+\code{100 - clay - sand}.}
 
 \item{clay_col}{Column name for clay (default \code{"clay"}).}
 
-\item{color_col}{Column name for colouring points (default \code{NULL} for
-a single colour).}
+\item{color_col}{Column name for colouring data points (default \code{NULL} —
+points are drawn in black).  If the column contains USDA texture class
+names the same USDA palette is applied automatically.}
 
 \item{title}{Plot title.}
 
-\item{point_size}{Point size (default \code{1.5}).}
+\item{point_size}{Point size (default \code{3.0}).}
 
-\item{alpha}{Point transparency (default \code{0.6}).}
+\item{alpha}{Point transparency (default \code{0.85}).}
 }
 \value{
-A \code{ggplot} object (or \code{ggtern} object if \code{ggtern} is available).
+A \code{ggplot} object.
 }
 \description{
-Creates a ternary diagram coloured by a grouping variable using
-\code{ggplot2}.  Requires the \code{ggtern} package (not a hard dependency).
+Creates a USDA texture triangle with \strong{filled texture-class regions},
+USDA class boundary lines, class name labels, and optional data points —
+all using a pure \code{ggplot2} ternary-to-Cartesian projection (Clay at top,
+Sand at bottom-left, Silt at bottom-right).  No external ternary-plot
+package is required.
+}
+\details{
+The background is always coloured by USDA texture class (12-class
+USDA-inspired palette).  Data points are overlaid and can be mapped to a
+separate variable via \code{color_col}.
 }
 \examples{
-\dontrun{
-if (requireNamespace("ggtern", quietly = TRUE)) {
-  df <- data.frame(sand_total = c(70, 20, 10),
-                   silt = c(15, 50, 30),
-                   clay = c(15, 30, 60),
-                   Texture = c("Sand", "Silt Loam", "Clay"))
-  p <- texture_triangle(df, color_col = "Texture")
-}
-}
+df <- data.frame(sand_total = c(70, 20, 10, 40),
+                 silt       = c(15, 50, 30, 40),
+                 clay       = c(15, 30, 60, 20),
+                 Texture    = c("Sandy Loam", "Silt Loam", "Clay", "Loam"))
+texture_triangle(df, color_col = "Texture")
 
 }
