@@ -191,6 +191,41 @@ for a reproducible workflow.
 
 ---
 
+## Tutorials & vignettes
+
+| Vignette | Description |
+|---|---|
+| [**Introduction**](https://hugomachadorodrigues.github.io/soilFlux/articles/introduction.html) | Package overview, quick start, and core API walkthrough |
+| [**Pedometric workflow with KSSL data**](https://hugomachadorodrigues.github.io/soilFlux/articles/pedometric-workflow.html) | End-to-end tutorial using real USDA KSSL pedons |
+
+### Pedometric workflow — what's covered
+
+The pedometric workflow tutorial walks through a complete data-science pipeline
+on publicly available USDA KSSL data:
+
+1. **Data harmonisation** — depth standardisation with Bishop et al. (1999)
+   mass-preserving quadratic splines (`mpspline2`) to five standard intervals
+   (0–5, 5–15, 15–30, 30–60, 60–100 cm).
+2. **Texture analysis** — USDA texture classification, visualisation on a
+   fully drawn texture triangle (filled class regions, boundary lines, class
+   labels) using a pure ggplot2 ternary projection.
+3. **Model training** — `fit_swrc()` on a 70 / 15 / 15 train/val/test split;
+   training history plotted on a log₁₊ scale to show both the physics and
+   data loss components clearly.
+4. **Dense prediction & extrapolation** — `predict_swrc_dense()` generates
+   500-point continuous SWRC curves extrapolated from pF −2 to 7.6, well
+   beyond the measured pressure range.
+5. **Evaluation** — scatter plot of predicted vs. observed θ with depth
+   colour coding; per-texture-class performance metrics.
+6. **Vertical profile** — field capacity (pF 2.0) and wilting point (pF 4.2)
+   plotted against depth for a visual agronomic interpretation.
+
+```r
+vignette("pedometric-workflow", package = "soilFlux")
+```
+
+---
+
 ## Installation
 
 ```r
@@ -302,3 +337,21 @@ citation("soilFlux")
 ## License
 
 MIT © 2026 Hugo Rodrigues
+
+---
+
+<p align="center">
+  Made with ❤️ by <strong>Hugo Rodrigues</strong> &nbsp;·&nbsp; Physics-Informed ML for Soil Science
+  <br/><br/>
+  <a href="https://x.com/Hugo_MRodrigues" title="X / Twitter">
+    <img src="https://img.shields.io/badge/X-%23000000.svg?style=flat&logo=X&logoColor=white" alt="X / Twitter" />
+  </a>
+  &nbsp;
+  <a href="https://orcid.org/0000-0002-8070-8126" title="ORCID">
+    <img src="https://img.shields.io/badge/ORCID-0000--0002--8070--8126-A6CE39?style=flat&logo=ORCID&logoColor=white" alt="ORCID" />
+  </a>
+  &nbsp;
+  <a href="https://www.researchgate.net/profile/Hugo-Rodrigues-12" title="ResearchGate">
+    <img src="https://img.shields.io/badge/ResearchGate-00CCBB?style=flat&logo=ResearchGate&logoColor=white" alt="ResearchGate" />
+  </a>
+</p>
