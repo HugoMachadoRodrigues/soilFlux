@@ -209,13 +209,21 @@ head(h[, intersect(cols, names(h))], 6)
     3  10NC001A        BC      54      95  43.8  23.1  33.1  1.57 0.18   0.39  0.26  0.13
     4  10NC001A         C      95     130  51.2  22.6  26.2  1.60 0.12     NA  0.22  0.10
 
-The water retention columns (in cm³ cm⁻³) correspond to:
+Depending on the KSSL query and state, between 3 and 10 water-retention
+columns may be returned. The `swrc_example` dataset — used in the
+modelling sections below — was assembled from a richer KSSL query and
+contains measurements at **8 standard tensions** (cm³ cm⁻³):
 
-| Column   | Tension   | Head (cm) | pF   | Meaning                      |
-|:---------|:----------|:----------|:-----|:-----------------------------|
-| `w6clod` | 6 kPa     | 61.2      | 1.79 | Near-saturation              |
-| `w3cld`  | 33 kPa    | 336.7     | 2.53 | Field capacity (FC)          |
-| `w15l2`  | 1 500 kPa | 15 300    | 4.18 | Permanent wilting point (WP) |
+| Tension   |  Head (cm) |  pF | Meaning                      |
+|:----------|-----------:|----:|:-----------------------------|
+| ~0 kPa    |          1 | 0.0 | Near-saturation              |
+| 1 kPa     |         10 | 1.0 | —                            |
+| 3 kPa     |         32 | 1.5 | —                            |
+| 10 kPa    |        100 | 2.0 | —                            |
+| 33 kPa    |        316 | 2.5 | Field capacity (FC)          |
+| 100 kPa   |      1 000 | 3.0 | —                            |
+| 1 500 kPa |     15 849 | 4.2 | Permanent wilting point (WP) |
+| Oven-dry  | 10 000 000 | 7.0 | Air-dry / residual           |
 
 ### Visualise raw profiles with aqp
 

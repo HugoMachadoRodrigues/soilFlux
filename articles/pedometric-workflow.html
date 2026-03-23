@@ -300,36 +300,66 @@ Horizons: 3 241</code></pre>
 2  10NC001A        Bt      22      54  40.1  22.7  37.2  1.55 0.34   0.42  0.29  0.15
 3  10NC001A        BC      54      95  43.8  23.1  33.1  1.57 0.18   0.39  0.26  0.13
 4  10NC001A         C      95     130  51.2  22.6  26.2  1.60 0.12     NA  0.22  0.10</code></pre>
-<p>The water retention columns (in cm³ cm⁻³) correspond to:</p>
+<p>Depending on the KSSL query and state, between 3 and 10
+water-retention columns may be returned. The <code>swrc_example</code>
+dataset — used in the modelling sections below — was assembled from a
+richer KSSL query and contains measurements at <strong>8 standard
+tensions</strong> (cm³ cm⁻³):</p>
 <table class="table">
 <thead><tr class="header">
-<th align="left">Column</th>
 <th align="left">Tension</th>
-<th align="left">Head (cm)</th>
-<th align="left">pF</th>
+<th align="right">Head (cm)</th>
+<th align="right">pF</th>
 <th align="left">Meaning</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="left"><code>w6clod</code></td>
-<td align="left">6 kPa</td>
-<td align="left">61.2</td>
-<td align="left">1.79</td>
+<td align="left">~0 kPa</td>
+<td align="right">1</td>
+<td align="right">0.0</td>
 <td align="left">Near-saturation</td>
 </tr>
 <tr class="even">
-<td align="left"><code>w3cld</code></td>
-<td align="left">33 kPa</td>
-<td align="left">336.7</td>
-<td align="left">2.53</td>
-<td align="left">Field capacity (FC)</td>
+<td align="left">1 kPa</td>
+<td align="right">10</td>
+<td align="right">1.0</td>
+<td align="left">—</td>
 </tr>
 <tr class="odd">
-<td align="left"><code>w15l2</code></td>
+<td align="left">3 kPa</td>
+<td align="right">32</td>
+<td align="right">1.5</td>
+<td align="left">—</td>
+</tr>
+<tr class="even">
+<td align="left">10 kPa</td>
+<td align="right">100</td>
+<td align="right">2.0</td>
+<td align="left">—</td>
+</tr>
+<tr class="odd">
+<td align="left">33 kPa</td>
+<td align="right">316</td>
+<td align="right">2.5</td>
+<td align="left">Field capacity (FC)</td>
+</tr>
+<tr class="even">
+<td align="left">100 kPa</td>
+<td align="right">1 000</td>
+<td align="right">3.0</td>
+<td align="left">—</td>
+</tr>
+<tr class="odd">
 <td align="left">1 500 kPa</td>
-<td align="left">15 300</td>
-<td align="left">4.18</td>
+<td align="right">15 849</td>
+<td align="right">4.2</td>
 <td align="left">Permanent wilting point (WP)</td>
+</tr>
+<tr class="even">
+<td align="left">Oven-dry</td>
+<td align="right">10 000 000</td>
+<td align="right">7.0</td>
+<td align="left">Air-dry / residual</td>
 </tr>
 </tbody>
 </table>
