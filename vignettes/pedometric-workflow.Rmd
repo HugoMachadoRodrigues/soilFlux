@@ -232,20 +232,31 @@ head(h[, intersect(cols, names(h))], 6)
 4  10NC001A         C      95     130  51.2  22.6  26.2  1.60 0.12     NA  0.22  0.10
 ```
 
-The water retention columns (in cm³ cm⁻³) correspond to:
+Depending on the KSSL query and state, between 3 and 10 water-retention
+columns may be returned.  The `swrc_example` dataset — used in the
+modelling sections below — was assembled from a richer KSSL query and
+contains measurements at **8 standard tensions** (cm³ cm⁻³):
 
 ```{r retention-table, echo=FALSE}
 knitr::kable(
   data.frame(
-    Column    = c("`w6clod`", "`w3cld`", "`w15l2`"),
-    Tension   = c("6 kPa", "33 kPa", "1 500 kPa"),
-    `Head (cm)` = c("61.2", "336.7", "15 300"),
-    pF        = c("1.79", "2.53", "4.18"),
-    Meaning   = c("Near-saturation",
-                  "Field capacity (FC)",
-                  "Permanent wilting point (WP)")
+    Tension     = c("~0 kPa", "1 kPa", "3 kPa", "10 kPa",
+                    "33 kPa", "100 kPa", "1 500 kPa", "Oven-dry"),
+    `Head (cm)` = c("1", "10", "32", "100",
+                    "316", "1 000", "15 849", "10 000 000"),
+    pF          = c("0.0", "1.0", "1.5", "2.0",
+                    "2.5", "3.0", "4.2", "7.0"),
+    Meaning     = c("Near-saturation",
+                    "—",
+                    "—",
+                    "—",
+                    "Field capacity (FC)",
+                    "—",
+                    "Permanent wilting point (WP)",
+                    "Air-dry / residual")
   ),
-  col.names = c("Column", "Tension", "Head (cm)", "pF", "Meaning")
+  col.names = c("Tension", "Head (cm)", "pF", "Meaning"),
+  align = c("l", "r", "r", "l")
 )
 ```
 
