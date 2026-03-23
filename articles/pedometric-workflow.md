@@ -230,6 +230,15 @@ plotSPC(sub, color = "clay",
 title("Raw KSSL profiles — North Carolina (n = 12)")
 ```
 
+![Simulated KSSL-like profiles for 12 North Carolina pedons. Each strip
+is one profile; colours encode clay content (%). The variable horizon
+thickness reflects real genetic boundaries before depth
+standardisation.](figures/plotspc-raw.png)
+
+Simulated KSSL-like profiles for 12 North Carolina pedons. Each strip is
+one profile; colours encode clay content (%). The variable horizon
+thickness reflects real genetic boundaries before depth standardisation.
+
 ------------------------------------------------------------------------
 
 ## Mass-preserving spline harmonisation on KSSL
