@@ -555,6 +555,9 @@ Always split by **profile**, not by row, to avoid data leakage across
 depths.
 
 ``` r
+# Remove rows where water content was not measured (prevents NaN gradients)
+swrc_df <- swrc_df %>% filter(!is.na(theta_n))
+
 set.seed(2025)
 ids     <- unique(swrc_df$PEDON_ID)
 tr_ids  <- sample(ids, floor(0.70 * length(ids)))
