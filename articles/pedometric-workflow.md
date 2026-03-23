@@ -447,19 +447,21 @@ the three measured tensions for one profile. Colour encodes depth.
 ### Texture triangle
 
 The ternary diagram below shows the sand–silt–clay composition of all
-depth-harmonised profiles, coloured by standard depth interval. It is
-generated with `ggtern` (requires installation).
+profiles in `swrc_example`, coloured by USDA texture class. Because
+texture does not vary with depth in `swrc_example`, one point per
+profile is shown (120 profiles, 7 classes observed). The triangle is
+drawn with a pure `ggplot2` ternary-to-Cartesian projection; USDA class
+boundaries and class names are overlaid for reference.
 
 ``` r
 knitr::include_graphics("figures/texture-triangle.png")
 ```
 
-![USDA texture triangle: sand–silt–clay composition of all profiles in
-\`swrc_example\`, coloured by depth
-interval.](figures/texture-triangle.png)
+![USDA texture triangle: sand–silt–clay composition of \`swrc_example\`
+profiles, coloured by USDA texture class.](figures/texture-triangle.png)
 
-USDA texture triangle: sand–silt–clay composition of all profiles in
-`swrc_example`, coloured by depth interval.
+USDA texture triangle: sand–silt–clay composition of `swrc_example`
+profiles, coloured by USDA texture class.
 
 ### Water content at field capacity vs. wilting point
 
@@ -636,35 +638,43 @@ swrc_metrics_by_group(fit, test_df, group_cols = "Texture")
 
 ### Full SWRC curves — depth × texture
 
+To keep the panels readable, we show **one representative curve per
+cell** (blue), derived from the mean covariate values of all test
+profiles in that texture × depth group. Observed water-content
+measurements from the individual test profiles are overlaid as red
+points. The x-axis spans θ from wilting point to saturation; the y-axis
+extends from pF −2 (wet plateau, θ ≈ θ_s) to pF 7.5 (very dry), fully
+covering the model’s extrapolation range.
+
 ``` r
-dense <- predict_swrc_dense(fit, newdata = test_df, n_points = 500)
+sel_tex <- c("Sandy Loam", "Loam", "Clay Loam", "Clay")
+x_vars  <- c("clay", "silt", "bd_gcm3", "soc")
 
-sel_tex  <- c("Sandy Loam", "Loam", "Clay Loam", "Clay")
-dense_s  <- dense[dense$Texture   %in% sel_tex, ]
-obs_s    <- test_df[test_df$Texture %in% sel_tex, ]
+# Mean covariate profile per texture × depth cell
+rep_profiles <- test_df[test_df$Texture %in% sel_tex, ] |>
+  dplyr::group_by(Texture, Depth_label, Depth_num) |>
+  dplyr::summarise(dplyr::across(dplyr::all_of(x_vars),
+                                  ~ mean(.x, na.rm = TRUE)),
+                   matric_head = dplyr::first(matric_head),
+                   .groups = "drop") |>
+  dplyr::mutate(PEDON_ID = paste0("mean_", Texture, "_", Depth_num))
 
-plot_swrc(
-  pred_curves  = dense_s,
-  obs_points   = obs_s,
-  obs_col      = "theta_n",
-  facet_row    = "Depth_label",
-  facet_col    = "Texture",
-  line_colour  = "steelblue4",
-  point_colour = "black"
-)
+dense_mean <- predict_swrc_dense(fit, newdata = rep_profiles, n_points = 500)
 ```
 
 ``` r
 knitr::include_graphics("figures/swrc-curves.png")
 ```
 
-![Predicted SWRC curves (blue) vs. observed data (black points) for
-Sandy Loam, Loam, Clay Loam and Clay across the five standard depth
-intervals. Fit on \`swrc_example\`.](figures/swrc-curves.png)
+![Predicted SWRC curves (blue, one representative per panel) vs.
+observed data (red points) for Sandy Loam, Loam, Clay Loam and Clay
+across the five standard depth intervals. The y-axis extends to pF −2 to
+show the full wet-end extrapolation.](figures/swrc-curves.png)
 
-Predicted SWRC curves (blue) vs. observed data (black points) for Sandy
-Loam, Loam, Clay Loam and Clay across the five standard depth intervals.
-Fit on `swrc_example`.
+Predicted SWRC curves (blue, one representative per panel) vs. observed
+data (red points) for Sandy Loam, Loam, Clay Loam and Clay across the
+five standard depth intervals. The y-axis extends to pF −2 to show the
+full wet-end extrapolation.
 
 ### Predicted vs. observed scatter
 
