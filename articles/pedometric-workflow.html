@@ -849,9 +849,131 @@ plant-available water capacity.
 </div>
 </div>
 <div class="section level2">
+<h2 id="exporting-the-continuous-swrc-data">Exporting the continuous SWRC data<a class="anchor" aria-label="anchor" href="#exporting-the-continuous-swrc-data"></a>
+</h2>
+<p><code><a href="../reference/predict_swrc_dense.html">predict_swrc_dense()</a></code> returns a standard <strong>tidy
+tibble</strong> — one row per (pedon × pF point) — that can be written
+directly to CSV, Excel, or any other format. The <code>n_points</code>
+argument controls the resolution of the curve; use a higher value when
+you need finer interpolation.</p>
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># ── 1. Generate dense curves for ALL test pedons ───────────────────────────</span></span>
+<span><span class="co"># One representative row per pedon × depth (drop duplicate pF observations)</span></span>
+<span><span class="va">test_unique</span> <span class="op">&lt;-</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">test_df</span>, <span class="va">PEDON_ID</span>, <span class="va">Depth_label</span>, <span class="va">Depth_num</span>,</span>
+<span>                               .keep_all <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">dense_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc_dense.html">predict_swrc_dense</a></span><span class="op">(</span></span>
+<span>  <span class="va">fit</span>,</span>
+<span>  newdata  <span class="op">=</span> <span class="va">test_unique</span>,</span>
+<span>  n_points <span class="op">=</span> <span class="fl">1000</span>          <span class="co"># 1 000 pF steps from -2 to 7.6</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># The result is a long tibble with columns:</span></span>
+<span><span class="co">#   PEDON_ID | Depth_label | Depth_num | … covariates … | pF | theta_pred</span></span>
+<span><span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html" class="external-link">glimpse</a></span><span class="op">(</span><span class="va">dense_all</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># ── 2. Add useful derived columns ─────────────────────────────────────────</span></span>
+<span><span class="va">dense_all</span> <span class="op">&lt;-</span> <span class="va">dense_all</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>    matric_head_cm <span class="op">=</span> <span class="fu">soilFlux</span><span class="fu">::</span><span class="fu"><a href="../reference/head_from_pf.html">head_from_pf</a></span><span class="op">(</span><span class="va">pF</span><span class="op">)</span>,       <span class="co"># cm H₂O</span></span>
+<span>    matric_head_kPa <span class="op">=</span> <span class="va">matric_head_cm</span> <span class="op">*</span> <span class="fl">0.098067</span>        <span class="co"># kPa</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="co"># ── 3a. Export to CSV ─────────────────────────────────────────────────────</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv</a></span><span class="op">(</span><span class="va">dense_all</span>, <span class="st">"swrc_continuous_predictions.csv"</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># ── 3b. Export to Excel (one sheet per texture class) ─────────────────────</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"openxlsx"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">wb</span> <span class="op">&lt;-</span> <span class="fu">openxlsx</span><span class="fu">::</span><span class="fu">createWorkbook</span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">tex</span> <span class="kw">in</span> <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">dense_all</span><span class="op">$</span><span class="va">Texture</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu">openxlsx</span><span class="fu">::</span><span class="fu">addWorksheet</span><span class="op">(</span><span class="va">wb</span>, sheetName <span class="op">=</span> <span class="va">tex</span><span class="op">)</span></span>
+<span>    <span class="fu">openxlsx</span><span class="fu">::</span><span class="fu">writeData</span><span class="op">(</span><span class="va">wb</span>, sheet <span class="op">=</span> <span class="va">tex</span>,</span>
+<span>                        x <span class="op">=</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">dense_all</span>, <span class="va">Texture</span> <span class="op">==</span> <span class="va">tex</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="fu">openxlsx</span><span class="fu">::</span><span class="fu">saveWorkbook</span><span class="op">(</span><span class="va">wb</span>, <span class="st">"swrc_by_texture.xlsx"</span>, overwrite <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="co"># ── 3c. Wide format — one column per pF breakpoint ────────────────────────</span></span>
+<span><span class="co"># Useful for pedotransfer-function tables or GIS attribute tables</span></span>
+<span><span class="va">pf_breaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>, <span class="fl">1.5</span>, <span class="fl">2.0</span>, <span class="fl">2.5</span>, <span class="fl">3.0</span>, <span class="fl">3.5</span>, <span class="fl">4.0</span>, <span class="fl">4.2</span>, <span class="fl">5.0</span>, <span class="fl">6.0</span>, <span class="fl">7.0</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">wide_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc.html">predict_swrc</a></span><span class="op">(</span><span class="va">fit</span>,</span>
+<span>                        newdata <span class="op">=</span> <span class="va">test_unique</span> <span class="op">|&gt;</span></span>
+<span>                          <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/uncount.html" class="external-link">uncount</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">pf_breaks</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>                          <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>                            pF          <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">pf_breaks</span>, <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">test_unique</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                            matric_head <span class="op">=</span> <span class="fu">soilFlux</span><span class="fu">::</span><span class="fu"><a href="../reference/head_from_pf.html">head_from_pf</a></span><span class="op">(</span><span class="va">pF</span><span class="op">)</span></span>
+<span>                          <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_cols.html" class="external-link">bind_cols</a></span><span class="op">(</span></span>
+<span>    <span class="va">test_unique</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/uncount.html" class="external-link">uncount</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">pf_breaks</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">PEDON_ID</span>, <span class="va">Depth_label</span>, pF <span class="op">=</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">matches</a></span><span class="op">(</span><span class="st">"pF"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Or more simply, pivot the dense tibble to wide at rounded pF values:</span></span>
+<span><span class="va">wide_df</span> <span class="op">&lt;-</span> <span class="va">dense_all</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>pF_round <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">pF</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">PEDON_ID</span>, <span class="va">Depth_label</span>, <span class="va">pF_round</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>theta_pred <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">theta_pred</span><span class="op">)</span>, .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from  <span class="op">=</span> <span class="va">pF_round</span>,</span>
+<span>                     names_prefix <span class="op">=</span> <span class="st">"theta_pF"</span>,</span>
+<span>                     values_from <span class="op">=</span> <span class="va">theta_pred</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv</a></span><span class="op">(</span><span class="va">wide_df</span>, <span class="st">"swrc_wide.csv"</span>, row.names <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<blockquote>
+<p><strong>Tip — resolution vs. file size:</strong>
+<code>n_points = 200</code> gives smooth curves for plotting and keeps
+file size small; use <code>n_points = 2000</code> if you need to
+interpolate precisely at arbitrary matric potentials.</p>
+</blockquote>
+<p>The table summary for the dense output:</p>
+<table class="table">
+<thead><tr class="header">
+<th>Column</th>
+<th>Type</th>
+<th>Description</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>PEDON_ID</code></td>
+<td>chr</td>
+<td>Pedon identifier</td>
+</tr>
+<tr class="even">
+<td><code>Depth_label</code></td>
+<td>chr</td>
+<td>e.g. <code>"15-30 cm"</code>
+</td>
+</tr>
+<tr class="odd">
+<td><code>Depth_num</code></td>
+<td>dbl</td>
+<td>Numeric depth midpoint</td>
+</tr>
+<tr class="even">
+<td>
+<code>clay</code>, <code>silt</code>, …</td>
+<td>dbl</td>
+<td>Soil covariates passed to the model</td>
+</tr>
+<tr class="odd">
+<td><code>pF</code></td>
+<td>dbl</td>
+<td>Log₁₀(</td>
+</tr>
+<tr class="even">
+<td><code>theta_pred</code></td>
+<td>dbl</td>
+<td>Predicted θ (m³ m⁻³)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+</div>
+<div class="section level2">
 <h2 id="save-and-reload-the-model">Save and reload the model<a class="anchor" aria-label="anchor" href="#save-and-reload-the-model"></a>
 </h2>
-<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb35"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/save_swrc_model.html">save_swrc_model</a></span><span class="op">(</span><span class="va">fit</span>, dir <span class="op">=</span> <span class="st">"./models"</span>, name <span class="op">=</span> <span class="st">"nc_kssl_v1"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># In a future session</span></span>
@@ -863,6 +985,10 @@ plant-available water capacity.
 <h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
 <table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
 <thead><tr class="header">
 <th>Step</th>
 <th>Tool</th>
@@ -914,6 +1040,13 @@ plant-available water capacity.
 </td>
 </tr>
 <tr class="odd">
+<td><strong>Export curves (CSV / Excel / wide)</strong></td>
+<td>
+<code><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv()</a></code> / <code>openxlsx::saveWorkbook()</code> /
+<code><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">tidyr::pivot_wider()</a></code>
+</td>
+</tr>
+<tr class="even">
 <td>Save / reload</td>
 <td>
 <code><a href="../reference/save_swrc_model.html">soilFlux::save_swrc_model()</a></code> /

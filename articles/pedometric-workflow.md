@@ -755,6 +755,97 @@ plant-available water capacity.
 
 ------------------------------------------------------------------------
 
+## Exporting the continuous SWRC data
+
+[`predict_swrc_dense()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_swrc_dense.md)
+returns a standard **tidy tibble** — one row per (pedon × pF point) —
+that can be written directly to CSV, Excel, or any other format. The
+`n_points` argument controls the resolution of the curve; use a higher
+value when you need finer interpolation.
+
+``` r
+# ── 1. Generate dense curves for ALL test pedons ───────────────────────────
+# One representative row per pedon × depth (drop duplicate pF observations)
+test_unique <- dplyr::distinct(test_df, PEDON_ID, Depth_label, Depth_num,
+                               .keep_all = TRUE)
+
+dense_all <- predict_swrc_dense(
+  fit,
+  newdata  = test_unique,
+  n_points = 1000          # 1 000 pF steps from -2 to 7.6
+)
+
+# The result is a long tibble with columns:
+#   PEDON_ID | Depth_label | Depth_num | … covariates … | pF | theta_pred
+dplyr::glimpse(dense_all)
+
+# ── 2. Add useful derived columns ─────────────────────────────────────────
+dense_all <- dense_all |>
+  dplyr::mutate(
+    matric_head_cm = soilFlux::head_from_pf(pF),       # cm H₂O
+    matric_head_kPa = matric_head_cm * 0.098067        # kPa
+  )
+
+# ── 3a. Export to CSV ─────────────────────────────────────────────────────
+write.csv(dense_all, "swrc_continuous_predictions.csv", row.names = FALSE)
+
+# ── 3b. Export to Excel (one sheet per texture class) ─────────────────────
+if (requireNamespace("openxlsx", quietly = TRUE)) {
+  wb <- openxlsx::createWorkbook()
+  for (tex in unique(dense_all$Texture)) {
+    openxlsx::addWorksheet(wb, sheetName = tex)
+    openxlsx::writeData(wb, sheet = tex,
+                        x = dplyr::filter(dense_all, Texture == tex))
+  }
+  openxlsx::saveWorkbook(wb, "swrc_by_texture.xlsx", overwrite = TRUE)
+}
+
+# ── 3c. Wide format — one column per pF breakpoint ────────────────────────
+# Useful for pedotransfer-function tables or GIS attribute tables
+pf_breaks <- c(0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.2, 5.0, 6.0, 7.0)
+
+wide_df <- predict_swrc(fit,
+                        newdata = test_unique |>
+                          tidyr::uncount(length(pf_breaks)) |>
+                          dplyr::mutate(
+                            pF          = rep(pf_breaks, nrow(test_unique)),
+                            matric_head = soilFlux::head_from_pf(pF)
+                          )) |>
+  dplyr::bind_cols(
+    test_unique |>
+      tidyr::uncount(length(pf_breaks)) |>
+      dplyr::select(PEDON_ID, Depth_label, pF = dplyr::matches("pF"))
+  )
+
+# Or more simply, pivot the dense tibble to wide at rounded pF values:
+wide_df <- dense_all |>
+  dplyr::mutate(pF_round = round(pF, 1)) |>
+  dplyr::group_by(PEDON_ID, Depth_label, pF_round) |>
+  dplyr::summarise(theta_pred = mean(theta_pred), .groups = "drop") |>
+  tidyr::pivot_wider(names_from  = pF_round,
+                     names_prefix = "theta_pF",
+                     values_from = theta_pred)
+
+write.csv(wide_df, "swrc_wide.csv", row.names = FALSE)
+```
+
+> **Tip — resolution vs. file size:** `n_points = 200` gives smooth
+> curves for plotting and keeps file size small; use `n_points = 2000`
+> if you need to interpolate precisely at arbitrary matric potentials.
+
+The table summary for the dense output:
+
+| Column            | Type | Description                         |
+|-------------------|------|-------------------------------------|
+| `PEDON_ID`        | chr  | Pedon identifier                    |
+| `Depth_label`     | chr  | e.g. `"15-30 cm"`                   |
+| `Depth_num`       | dbl  | Numeric depth midpoint              |
+| `clay`, `silt`, … | dbl  | Soil covariates passed to the model |
+| `pF`              | dbl  | Log₁₀(                              |
+| `theta_pred`      | dbl  | Predicted θ (m³ m⁻³)                |
+
+------------------------------------------------------------------------
+
 ## Save and reload the model
 
 ``` r
@@ -781,6 +872,7 @@ pred2 <- predict_swrc(fit2, test_df)
 | Dense prediction                         | [`soilFlux::predict_swrc_dense()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_swrc_dense.md)                                                                                                 |
 | Evaluate                                 | [`soilFlux::evaluate_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/evaluate_swrc.md)                                                                                                           |
 | Visualise                                | [`soilFlux::plot_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_swrc.md) / [`plot_pred_obs()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_pred_obs.md)                 |
+| **Export curves (CSV / Excel / wide)**   | [`write.csv()`](https://rdrr.io/r/utils/write.table.html) / `openxlsx::saveWorkbook()` / [`tidyr::pivot_wider()`](https://tidyr.tidyverse.org/reference/pivot_wider.html)                                           |
 | Save / reload                            | [`soilFlux::save_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/save_swrc_model.md) / [`load_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/load_swrc_model.md) |
 
 ------------------------------------------------------------------------
