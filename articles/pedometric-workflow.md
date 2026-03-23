@@ -656,12 +656,35 @@ print(m)
     1 0.038  0.029  0.871  0.002
 
 ``` r
-swrc_metrics_by_group(fit, test_df, group_cols = "Depth_label")
+pred_test <- predict_swrc(fit, test_df)
+test_aug  <- dplyr::mutate(test_df, theta_pred = pred_test)
+
+m_depth <- swrc_metrics_by_group(test_aug,
+                                  obs_col   = "theta_n",
+                                  pred_col  = "theta_pred",
+                                  group_col = "Depth_label") |>
+  dplyr::rename(model = Depth_label)
+plot_swrc_metrics(m_depth, title = "Performance by depth interval")
 ```
 
+![RMSE, MAE and R² by depth interval on the held-out test
+set.](figures/metrics-depth.png)
+
+RMSE, MAE and R² by depth interval on the held-out test set.
+
 ``` r
-swrc_metrics_by_group(fit, test_df, group_cols = "Texture")
+m_tex <- swrc_metrics_by_group(test_aug,
+                                obs_col   = "theta_n",
+                                pred_col  = "theta_pred",
+                                group_col = "Texture") |>
+  dplyr::rename(model = Texture)
+plot_swrc_metrics(m_tex, title = "Performance by texture class")
 ```
+
+![RMSE, MAE and R² by USDA texture class on the held-out test
+set.](figures/metrics-texture.png)
+
+RMSE, MAE and R² by USDA texture class on the held-out test set.
 
 ------------------------------------------------------------------------
 

@@ -757,9 +757,32 @@ Training and validation loss over 60 epochs on <code>swrc_example</code>
   &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;
 1 0.038  0.029  0.871  0.002</code></pre>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/swrc_metrics_by_group.html">swrc_metrics_by_group</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test_df</span>, group_cols <span class="op">=</span> <span class="st">"Depth_label"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">pred_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc.html">predict_swrc</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test_df</span><span class="op">)</span></span>
+<span><span class="va">test_aug</span>  <span class="op">&lt;-</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="va">test_df</span>, theta_pred <span class="op">=</span> <span class="va">pred_test</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">m_depth</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/swrc_metrics_by_group.html">swrc_metrics_by_group</a></span><span class="op">(</span><span class="va">test_aug</span>,</span>
+<span>                                  obs_col   <span class="op">=</span> <span class="st">"theta_n"</span>,</span>
+<span>                                  pred_col  <span class="op">=</span> <span class="st">"theta_pred"</span>,</span>
+<span>                                  group_col <span class="op">=</span> <span class="st">"Depth_label"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html" class="external-link">rename</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">Depth_label</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plot_swrc_metrics.html">plot_swrc_metrics</a></span><span class="op">(</span><span class="va">m_depth</span>, title <span class="op">=</span> <span class="st">"Performance by depth interval"</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="figures/metrics-depth.png" class="r-plt" alt="RMSE, MAE and R² by depth interval on the held-out test set." width="90%"><p class="caption">
+RMSE, MAE and R² by depth interval on the held-out test set.
+</p>
+</div>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/swrc_metrics_by_group.html">swrc_metrics_by_group</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test_df</span>, group_cols <span class="op">=</span> <span class="st">"Texture"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">m_tex</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/swrc_metrics_by_group.html">swrc_metrics_by_group</a></span><span class="op">(</span><span class="va">test_aug</span>,</span>
+<span>                                obs_col   <span class="op">=</span> <span class="st">"theta_n"</span>,</span>
+<span>                                pred_col  <span class="op">=</span> <span class="st">"theta_pred"</span>,</span>
+<span>                                group_col <span class="op">=</span> <span class="st">"Texture"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html" class="external-link">rename</a></span><span class="op">(</span>model <span class="op">=</span> <span class="va">Texture</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/plot_swrc_metrics.html">plot_swrc_metrics</a></span><span class="op">(</span><span class="va">m_tex</span>, title <span class="op">=</span> <span class="st">"Performance by texture class"</span><span class="op">)</span></span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img src="figures/metrics-texture.png" class="r-plt" alt="RMSE, MAE and R² by USDA texture class on the held-out test set." width="90%"><p class="caption">
+RMSE, MAE and R² by USDA texture class on the held-out test set.
+</p>
+</div>
 <hr>
 </div>
 <div class="section level2">
