@@ -171,12 +171,12 @@ mechanics transparent.</p>
 <span><span class="co"># ── Synthetic profile ────────────────────────────────────────────────────────</span></span>
 <span><span class="va">hz_demo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  id   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="st">"Profile A"</span>, <span class="fl">5</span><span class="op">)</span>,</span>
-<span>  top  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>  <span class="fl">0</span>,  <span class="fl">8</span>, <span class="fl">22</span>, <span class="fl">55</span>,  <span class="fl">95</span><span class="op">)</span>,</span>
-<span>  bot  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>  <span class="fl">8</span>, <span class="fl">22</span>, <span class="fl">55</span>, <span class="fl">95</span>, <span class="fl">140</span><span class="op">)</span>,</span>
-<span>  clay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span> <span class="fl">12</span>, <span class="fl">18</span>, <span class="fl">34</span>, <span class="fl">44</span>,  <span class="fl">48</span><span class="op">)</span>   <span class="co"># % clay — typical Ultisol (argillic increase)</span></span>
+<span>  top  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>  <span class="fl">0</span>, <span class="fl">10</span>, <span class="fl">25</span>, <span class="fl">55</span>,  <span class="fl">90</span><span class="op">)</span>,</span>
+<span>  bot  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span> <span class="fl">10</span>, <span class="fl">25</span>, <span class="fl">55</span>, <span class="fl">90</span>, <span class="fl">130</span><span class="op">)</span>,</span>
+<span>  clay <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span> <span class="fl">10</span>, <span class="fl">16</span>, <span class="fl">30</span>, <span class="fl">38</span>,  <span class="fl">40</span><span class="op">)</span>   <span class="co"># % clay — typical Ultisol argillic increase</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">std_d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, <span class="fl">15</span>, <span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">100</span><span class="op">)</span>   <span class="co"># GlobalSoilMap depths</span></span>
+<span><span class="va">std_d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, <span class="fl">15</span>, <span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">100</span><span class="op">)</span>   <span class="co"># GlobalSoilMap standard depths</span></span>
 <span></span>
 <span><span class="co"># ── Fit spline ───────────────────────────────────────────────────────────────</span></span>
 <span><span class="va">sp</span> <span class="op">&lt;-</span> <span class="fu">mpspline2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/mpspline2/man/mpspline.html" class="external-link">mpspline</a></span><span class="op">(</span></span>
@@ -187,28 +187,29 @@ mechanics transparent.</p>
 <span>  vhigh    <span class="op">=</span> <span class="fl">100</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># 1-cm curve (depth 0–99 cm; est_1cm has 100 values)</span></span>
+<span><span class="co"># Continuous 1-cm curve (100 values, depths 0–99 cm)</span></span>
 <span><span class="va">sp_curve</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  depth_cm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">99</span><span class="op">)</span>,</span>
 <span>  clay     <span class="op">=</span> <span class="va">sp</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">est_1cm</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Standard-depth interval mean estimates (plotted at midpoints)</span></span>
+<span><span class="co"># Circles plotted AT the spline curve value at each interval midpoint</span></span>
+<span><span class="co"># (depth 2.5→ index 3, 10→11, 22.5→23, 45→46, 80→81 in 1-indexed vector)</span></span>
 <span><span class="va">std_mids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.5</span>, <span class="fl">10</span>, <span class="fl">22.5</span>, <span class="fl">45</span>, <span class="fl">80</span><span class="op">)</span></span>
 <span><span class="va">sp_pts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  depth_mid <span class="op">=</span> <span class="va">std_mids</span>,</span>
-<span>  clay      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">sp</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">est_dcm</span><span class="op">)</span></span>
+<span>  clay      <span class="op">=</span> <span class="va">sp</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">est_1cm</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="va">std_mids</span><span class="op">)</span> <span class="op">+</span> <span class="fl">1L</span><span class="op">]</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># ── Plot ─────────────────────────────────────────────────────────────────────</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="co"># Horizon rectangles (original data)</span></span>
+<span>  <span class="co"># Original horizon rectangles</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_rect</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">hz_demo</span>,</span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>xmin <span class="op">=</span> <span class="fl">0</span>, xmax <span class="op">=</span> <span class="va">clay</span>, ymin <span class="op">=</span> <span class="va">top</span>, ymax <span class="op">=</span> <span class="va">bot</span><span class="op">)</span>,</span>
 <span>    fill <span class="op">=</span> <span class="st">"sienna3"</span>, alpha <span class="op">=</span> <span class="fl">0.25</span>, colour <span class="op">=</span> <span class="st">"sienna4"</span>, linewidth <span class="op">=</span> <span class="fl">0.4</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="co"># Horizon mean values as horizontal bars</span></span>
+<span>  <span class="co"># Horizon mean bars</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_segment.html" class="external-link">geom_segment</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">hz_demo</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>mid <span class="op">=</span> <span class="op">(</span><span class="va">top</span> <span class="op">+</span> <span class="va">bot</span><span class="op">)</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span>,</span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="fl">0</span>, xend <span class="op">=</span> <span class="va">clay</span>, y <span class="op">=</span> <span class="va">mid</span>, yend <span class="op">=</span> <span class="va">mid</span><span class="op">)</span>,</span>
@@ -219,32 +220,32 @@ mechanics transparent.</p>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">clay</span>, y <span class="op">=</span> <span class="va">mid</span><span class="op">)</span>,</span>
 <span>    colour <span class="op">=</span> <span class="st">"sienna4"</span>, size <span class="op">=</span> <span class="fl">3</span>, shape <span class="op">=</span> <span class="fl">16</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="co"># Spline curve</span></span>
+<span>  <span class="co"># Continuous spline (0–99 cm)</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">sp_curve</span>,</span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">clay</span>, y <span class="op">=</span> <span class="va">depth_cm</span><span class="op">)</span>,</span>
 <span>    colour <span class="op">=</span> <span class="st">"steelblue4"</span>, linewidth <span class="op">=</span> <span class="fl">1</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="co"># Standard-depth estimates</span></span>
+<span>  <span class="co"># Open circles ON the spline at GlobalSoilMap interval midpoints</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_point.html" class="external-link">geom_point</a></span><span class="op">(</span></span>
 <span>    data <span class="op">=</span> <span class="va">sp_pts</span>,</span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">clay</span>, y <span class="op">=</span> <span class="va">depth_mid</span><span class="op">)</span>,</span>
 <span>    shape <span class="op">=</span> <span class="fl">21</span>, fill <span class="op">=</span> <span class="st">"white"</span>, colour <span class="op">=</span> <span class="st">"steelblue4"</span>,</span>
 <span>    size <span class="op">=</span> <span class="fl">4</span>, stroke <span class="op">=</span> <span class="fl">1.8</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="co"># Target depth boundaries</span></span>
+<span>  <span class="co"># GlobalSoilMap depth boundaries</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_abline.html" class="external-link">geom_hline</a></span><span class="op">(</span></span>
 <span>    yintercept <span class="op">=</span> <span class="va">std_d</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span>,</span>
 <span>    linetype <span class="op">=</span> <span class="st">"dashed"</span>, colour <span class="op">=</span> <span class="st">"grey50"</span>, linewidth <span class="op">=</span> <span class="fl">0.4</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">annotate</a></span><span class="op">(</span><span class="st">"text"</span>, x <span class="op">=</span> <span class="fl">43</span>, y <span class="op">=</span> <span class="va">std_d</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1.5</span>,</span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/annotate.html" class="external-link">annotate</a></span><span class="op">(</span><span class="st">"text"</span>, x <span class="op">=</span> <span class="fl">34</span>, y <span class="op">=</span> <span class="va">std_d</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1.5</span>,</span>
 <span>           label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">std_d</span><span class="op">[</span><span class="op">-</span><span class="fl">1</span><span class="op">]</span>, <span class="st">" cm"</span><span class="op">)</span>,</span>
 <span>           size <span class="op">=</span> <span class="fl">3</span>, colour <span class="op">=</span> <span class="st">"grey40"</span>, hjust <span class="op">=</span> <span class="fl">0</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_reverse</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">130</span>, <span class="fl">0</span><span class="op">)</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">130</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">50</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_y_reverse</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">0</span><span class="op">)</span>, breaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">100</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_continuous.html" class="external-link">scale_x_continuous</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">45</span><span class="op">)</span>, expand <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">0.5</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span></span>
-<span>    title   <span class="op">=</span> <span class="st">"Mass-preserving spline harmonisation"</span>,</span>
-<span>    subtitle <span class="op">=</span> <span class="st">"Brown = original horizon means  |  Blue curve = spline  |  Open circles = estimates at standard depths"</span>,</span>
+<span>    title    <span class="op">=</span> <span class="st">"Mass-preserving spline harmonisation"</span>,</span>
+<span>    subtitle <span class="op">=</span> <span class="st">"Brown = original horizon means  |  Blue curve = spline  |  Open circles = spline at standard-depth midpoints"</span>,</span>
 <span>    x <span class="op">=</span> <span class="st">"Clay (%)"</span>,</span>
 <span>    y <span class="op">=</span> <span class="st">"Depth (cm)"</span></span>
 <span>  <span class="op">)</span> <span class="op">+</span></span>
@@ -567,7 +568,7 @@ generated with <code>ggtern</code> (requires installation).</p>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/include_graphics.html" class="external-link">include_graphics</a></span><span class="op">(</span><span class="st">"figures/texture-triangle.png"</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="figures/texture-triangle.png" class="r-plt" alt="USDA texture triangle: sand–silt–clay composition of all profiles in `swrc_example`, coloured by depth interval." width="562"><p class="caption">
+<img src="figures/texture-triangle.png" class="r-plt" alt="USDA texture triangle: sand–silt–clay composition of all profiles in `swrc_example`, coloured by depth interval." width="488"><p class="caption">
 USDA texture triangle: sand–silt–clay composition of all profiles in
 <code>swrc_example</code>, coloured by depth interval.
 </p>

@@ -72,12 +72,12 @@ library(mpspline2)
 # ── Synthetic profile ────────────────────────────────────────────────────────
 hz_demo <- data.frame(
   id   = rep("Profile A", 5),
-  top  = c(  0,  8, 22, 55,  95),
-  bot  = c(  8, 22, 55, 95, 140),
-  clay = c( 12, 18, 34, 44,  48)   # % clay — typical Ultisol (argillic increase)
+  top  = c(  0, 10, 25, 55,  90),
+  bot  = c( 10, 25, 55, 90, 130),
+  clay = c( 10, 16, 30, 38,  40)   # % clay — typical Ultisol argillic increase
 )
 
-std_d <- c(0, 5, 15, 30, 60, 100)   # GlobalSoilMap depths
+std_d <- c(0, 5, 15, 30, 60, 100)   # GlobalSoilMap standard depths
 
 # ── Fit spline ───────────────────────────────────────────────────────────────
 sp <- mpspline2::mpspline(
@@ -88,28 +88,29 @@ sp <- mpspline2::mpspline(
   vhigh    = 100
 )
 
-# 1-cm curve (depth 0–99 cm; est_1cm has 100 values)
+# Continuous 1-cm curve (100 values, depths 0–99 cm)
 sp_curve <- data.frame(
   depth_cm = seq(0, 99),
   clay     = sp[[1]]$est_1cm
 )
 
-# Standard-depth interval mean estimates (plotted at midpoints)
+# Circles plotted AT the spline curve value at each interval midpoint
+# (depth 2.5→ index 3, 10→11, 22.5→23, 45→46, 80→81 in 1-indexed vector)
 std_mids <- c(2.5, 10, 22.5, 45, 80)
 sp_pts <- data.frame(
   depth_mid = std_mids,
-  clay      = as.numeric(sp[[1]]$est_dcm)
+  clay      = sp[[1]]$est_1cm[floor(std_mids) + 1L]
 )
 
 # ── Plot ─────────────────────────────────────────────────────────────────────
 ggplot() +
-  # Horizon rectangles (original data)
+  # Original horizon rectangles
   geom_rect(
     data = hz_demo,
     aes(xmin = 0, xmax = clay, ymin = top, ymax = bot),
     fill = "sienna3", alpha = 0.25, colour = "sienna4", linewidth = 0.4
   ) +
-  # Horizon mean values as horizontal bars
+  # Horizon mean bars
   geom_segment(
     data = hz_demo %>% mutate(mid = (top + bot) / 2),
     aes(x = 0, xend = clay, y = mid, yend = mid),
@@ -120,32 +121,32 @@ ggplot() +
     aes(x = clay, y = mid),
     colour = "sienna4", size = 3, shape = 16
   ) +
-  # Spline curve
+  # Continuous spline (0–99 cm)
   geom_line(
     data = sp_curve,
     aes(x = clay, y = depth_cm),
     colour = "steelblue4", linewidth = 1
   ) +
-  # Standard-depth estimates
+  # Open circles ON the spline at GlobalSoilMap interval midpoints
   geom_point(
     data = sp_pts,
     aes(x = clay, y = depth_mid),
     shape = 21, fill = "white", colour = "steelblue4",
     size = 4, stroke = 1.8
   ) +
-  # Target depth boundaries
+  # GlobalSoilMap depth boundaries
   geom_hline(
     yintercept = std_d[-1],
     linetype = "dashed", colour = "grey50", linewidth = 0.4
   ) +
-  annotate("text", x = 43, y = std_d[-1] + 1.5,
+  annotate("text", x = 34, y = std_d[-1] + 1.5,
            label = paste0(std_d[-1], " cm"),
            size = 3, colour = "grey40", hjust = 0) +
-  scale_y_reverse(limits = c(130, 0), breaks = seq(0, 130, 10)) +
-  scale_x_continuous(limits = c(0, 50)) +
+  scale_y_reverse(limits = c(100, 0), breaks = seq(0, 100, 10)) +
+  scale_x_continuous(limits = c(0, 45), expand = c(0, 0.5)) +
   labs(
-    title   = "Mass-preserving spline harmonisation",
-    subtitle = "Brown = original horizon means  |  Blue curve = spline  |  Open circles = estimates at standard depths",
+    title    = "Mass-preserving spline harmonisation",
+    subtitle = "Brown = original horizon means  |  Blue curve = spline  |  Open circles = spline at standard-depth midpoints",
     x = "Clay (%)",
     y = "Depth (cm)"
   ) +
