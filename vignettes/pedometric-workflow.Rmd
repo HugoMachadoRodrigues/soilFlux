@@ -251,7 +251,7 @@ knitr::kable(
 
 ## Visualise raw profiles with aqp
 
-```{r plotspc, eval=FALSE, fig.height=7, fig.cap="Raw KSSL profiles for 12 randomly selected North Carolina pedons. Each strip is one profile; colours encode clay content."}
+```{r plotspc, eval=FALSE}
 library(aqp)
 set.seed(1)
 sub <- nc_spc[sample(1:length(nc_spc), 12), ]
@@ -260,6 +260,10 @@ plotSPC(sub, color = "clay",
         name = "hzn_desgn",
         cex.names = 0.7)
 title("Raw KSSL profiles — North Carolina (n = 12)")
+```
+
+```{r plotspc-img, echo=FALSE, out.width="100%", fig.cap="Simulated KSSL-like profiles for 12 North Carolina pedons. Each strip is one profile; colours encode clay content (%). The variable horizon thickness reflects real genetic boundaries before depth standardisation."}
+knitr::include_graphics("figures/plotspc-raw.png")
 ```
 
 ---
