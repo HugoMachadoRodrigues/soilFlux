@@ -336,6 +336,15 @@ ggplot() +
   theme_minimal(base_size = 13)
 ```
 
+![Raw horizon values (brown rectangles) vs. mass-preserving spline
+estimates at standard depths (blue circles) for one NC pedon. Dashed
+lines mark the standard depth boundaries (5, 15, 30, 60, 100
+cm).](figures/compare-raw-splined.png)
+
+Raw horizon values (brown rectangles) vs. mass-preserving spline
+estimates at standard depths (blue circles) for one NC pedon. Dashed
+lines mark the standard depth boundaries (5, 15, 30, 60, 100 cm).
+
 ------------------------------------------------------------------------
 
 ## Exploring the harmonised dataset
