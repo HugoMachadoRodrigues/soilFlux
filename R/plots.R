@@ -339,21 +339,28 @@ plot_swrc_metrics <- function(metrics_df,
 #' Plot training loss history
 #'
 #' Plots the per-epoch training and (optionally) validation loss from the
-#' `history` slot of a `swrc_fit` object.
+#' `history` slot of a `swrc_fit` object.  A log(1 + x) y-axis is used so
+#' that both the (larger) composite training loss and the (small) validation
+#' MSE remain clearly visible on the same panel.
 #'
 #' @param fit       A `swrc_fit` object.
 #' @param loss_col  Column in `fit$history` to display (default `"loss"`).
 #' @param val_col   Validation loss column (default `"val_mse"`).
 #'   Pass `NULL` to omit.
+#' @param log_scale Logical; apply `log1p` transformation to the y-axis
+#'   (default `TRUE`).
 #' @param base_size Base font size (default `12`).
 #'
 #' @return A `ggplot` object.
 #'
-#' @importFrom ggplot2 ggplot aes geom_line labs theme_bw
+#' @importFrom ggplot2 ggplot aes geom_line scale_colour_manual
+#'   scale_y_continuous labs theme_bw theme element_text margin
+#' @importFrom scales log1p_trans
 #' @export
 plot_training_history <- function(fit,
                                   loss_col  = "loss",
                                   val_col   = "val_mse",
+                                  log_scale = TRUE,
                                   base_size = 12) {
   stopifnot(inherits(fit, "swrc_fit"), !is.null(fit$history))
   h <- fit$history
@@ -371,11 +378,20 @@ plot_training_history <- function(fit,
     )
   }
 
-  p +
+  p <- p +
     ggplot2::scale_colour_manual(
       values = c(Training = "steelblue4", Validation = "tomato3")
     ) +
     ggplot2::labs(x = "Epoch", y = "Loss", colour = NULL,
                   title = "Training history") +
     ggplot2::theme_bw(base_size = base_size)
+
+  if (log_scale) {
+    p <- p + ggplot2::scale_y_continuous(
+      trans  = "log1p",
+      labels = function(x) formatC(x, format = "g", digits = 3)
+    )
+  }
+
+  p
 }

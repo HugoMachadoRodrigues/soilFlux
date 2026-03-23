@@ -234,7 +234,7 @@ fit_swrc <- function(train_df,
                                   hidden = hidden, dropout = dropout, K = K)
   theta_model <- mods$theta_model
   dk          <- mods$dk
-  optimizer   <- tf$keras$optimizers$Adam(learning_rate = lr)
+  optimizer   <- tf$keras$optimizers$Adam(learning_rate = lr, clipnorm = 1.0)
 
   # --- Build physics residual sets ---
   train_raw <- as.data.frame(
