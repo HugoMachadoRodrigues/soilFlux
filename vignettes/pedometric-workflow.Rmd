@@ -192,6 +192,16 @@ ggplot() +
 
 # Fetching KSSL data — North Carolina
 
+> **Nothing is redistributed here.**  `soilFlux` bundles no USDA-NRCS
+> KSSL/NCSS, OSSL, or other third-party soil dataset.  The only dataset
+> shipped with the package — `swrc_example` — is synthetic (see
+> `?swrc_example`).  Every KSSL record used in this article must be
+> downloaded by *you* at runtime through the official
+> `soilDB::fetchKSSL()`; the download chunks are `eval = FALSE` and never
+> run at build or check time.  The console output reproduced in fenced
+> blocks below is illustrative and simulated — not real KSSL output, and
+> the profile identifiers in it are fictitious.
+
 ```{r fetch, eval=FALSE}
 library(soilDB)
 library(aqp)
@@ -221,15 +231,18 @@ cols <- c("pedon_key", "hzn_desgn", "hzn_top", "hzn_bot",
           "w3cld",    # θ at 33 kPa  =  336.7 cm head  (pF 2.53)  ← field capacity
           "w15l2")    # θ at 1500 kPa= 15300   cm head  (pF 4.18) ← wilting point
 
-head(h[, intersect(cols, names(h))], 6)
+head(h[, intersect(cols, names(h))], 4)
 ```
 
+Illustrative output — **simulated, not a real KSSL record**; `EXAMPLE-001`
+is a fictitious pedon:
+
 ```
-  pedon_key hzn_desgn hzn_top hzn_bot  sand  silt  clay db_od   oc w6clod w3cld w15l2
-1  10NC001A        Ap       0      22  62.3  24.5  13.2  1.48 1.02   0.31  0.19  0.07
-2  10NC001A        Bt      22      54  40.1  22.7  37.2  1.55 0.34   0.42  0.29  0.15
-3  10NC001A        BC      54      95  43.8  23.1  33.1  1.57 0.18   0.39  0.26  0.13
-4  10NC001A         C      95     130  51.2  22.6  26.2  1.60 0.12     NA  0.22  0.10
+    pedon_key hzn_desgn hzn_top hzn_bot  sand  silt  clay db_od   oc w6clod w3cld w15l2
+1 EXAMPLE-001        Ap       0      22  62.3  24.5  13.2  1.48 1.02   0.31  0.19  0.07
+2 EXAMPLE-001        Bt      22      54  40.1  22.7  37.2  1.55 0.34   0.42  0.29  0.15
+3 EXAMPLE-001        BC      54      95  43.8  23.1  33.1  1.57 0.18   0.39  0.26  0.13
+4 EXAMPLE-001         C      95     130  51.2  22.6  26.2  1.60 0.12     NA  0.22  0.10
 ```
 
 Depending on the KSSL query and state, between 3 and 10 water-retention
@@ -356,12 +369,12 @@ Harmonised rows: 2 435
 
 ## Compare raw vs. splined: one profile
 
-The chunk below uses simulated horizon data for pedon `10NC001A` to
-illustrate the harmonisation result — the actual KSSL data require the
-download step above.
+The chunk below uses simulated horizon data for the fictitious pedon
+`EXAMPLE-002` to illustrate the harmonisation result — the actual KSSL
+data require the download step above.
 
-```{r compare-plot, fig.height=6, fig.width=5.5, fig.cap="Raw horizon values (brown rectangles and segments) vs. mass-preserving spline estimates at the five standard depth midpoints (blue circles) for one NC pedon. Dashed lines mark the standard depth boundaries."}
-pid   <- "10NC001A"
+```{r compare-plot, fig.height=6, fig.width=5.5, fig.cap="Raw horizon values (brown rectangles and segments) vs. mass-preserving spline estimates at the five standard depth midpoints (blue circles) for one simulated NC-like pedon. Dashed lines mark the standard depth boundaries."}
+pid   <- "EXAMPLE-002"
 std_d <- c(0, 5, 15, 30, 60, 100)
 
 # Simulated raw horizons (realistic NC Ultisol — clay increases with depth)
@@ -562,7 +575,7 @@ glimpse(swrc_df)
 ```
 Rows: 6,893
 Columns: 16
-$ PEDON_ID     <chr> "10NC001A", "10NC001A", ...
+$ PEDON_ID     <chr> "EXAMPLE-001", "EXAMPLE-001", ...
 $ depth        <chr> "0-5", "0-5", ...
 $ Depth_num    <dbl> 2.5, 2.5, ...
 $ Depth_label  <chr> "0-5 cm", "0-5 cm", ...

@@ -151,7 +151,7 @@ ggplot() +
 #           "w3cld",    # θ at 33 kPa  =  336.7 cm head  (pF 2.53)  ← field capacity
 #           "w15l2")    # θ at 1500 kPa= 15300   cm head  (pF 4.18) ← wilting point
 # 
-# head(h[, intersect(cols, names(h))], 6)
+# head(h[, intersect(cols, names(h))], 4)
 
 
 ## ----retention-table, echo=FALSE----------------------------------------------
@@ -251,8 +251,8 @@ knitr::include_graphics("figures/plotspc-raw.png")
 # cat("Harmonised rows:", nrow(harmonised), "\n")
 
 
-## ----compare-plot, fig.height=6, fig.width=5.5, fig.cap="Raw horizon values (brown rectangles and segments) vs. mass-preserving spline estimates at the five standard depth midpoints (blue circles) for one NC pedon. Dashed lines mark the standard depth boundaries."----
-pid   <- "10NC001A"
+## ----compare-plot, fig.height=6, fig.width=5.5, fig.cap="Raw horizon values (brown rectangles and segments) vs. mass-preserving spline estimates at the five standard depth midpoints (blue circles) for one simulated NC-like pedon. Dashed lines mark the standard depth boundaries."----
+pid   <- "EXAMPLE-002"
 std_d <- c(0, 5, 15, 30, 60, 100)
 
 # Simulated raw horizons (realistic NC Ultisol — clay increases with depth)
