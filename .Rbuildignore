@@ -17,3 +17,7 @@
 ^CRAN-SUBMISSION$
 ^doc$
 ^Meta$
+^Rplots\.pdf$
+^fixsoilflux\.ps1$
+^results$
+^\.Rhistory$
