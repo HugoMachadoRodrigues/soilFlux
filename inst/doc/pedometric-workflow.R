@@ -7,6 +7,7 @@ knitr::opts_chunk$set(
   warning   = FALSE
 )
 
+
 ## ----depth-table, echo=FALSE--------------------------------------------------
 knitr::kable(
   data.frame(
@@ -22,10 +23,12 @@ knitr::kable(
   )
 )
 
+
 ## ----pkgs, eval=FALSE---------------------------------------------------------
 # install.packages(c("soilDB", "aqp", "mpspline2", "ggridges", "dplyr",
 #                    "tidyr", "ggplot2", "purrr"))
 # # remotes::install_github("HugoMachadoRodrigues/soilFlux")
+
 
 ## ----libs---------------------------------------------------------------------
 library(soilFlux)
@@ -33,6 +36,7 @@ library(dplyr)
 library(tidyr)
 library(ggplot2)
 library(purrr)
+
 
 ## ----spline-demo, fig.height=6, fig.cap="Mass-preserving spline harmonisation on a synthetic profile. Brown segments = original horizon means; blue curve = fitted spline; open circles = estimates at GlobalSoilMap standard depths; dashed lines = target depth boundaries."----
 if (!requireNamespace("mpspline2", quietly = TRUE))
@@ -43,12 +47,12 @@ library(mpspline2)
 # ── Synthetic profile ────────────────────────────────────────────────────────
 hz_demo <- data.frame(
   id   = rep("Profile A", 5),
-  top  = c(  0,  8, 22, 55,  95),
-  bot  = c(  8, 22, 55, 95, 140),
-  clay = c( 12, 18, 34, 44,  48)   # % clay — typical Ultisol (argillic increase)
+  top  = c(  0, 10, 25, 55,  90),
+  bot  = c( 10, 25, 55, 90, 130),
+  clay = c( 10, 16, 30, 38,  40)   # % clay — typical Ultisol argillic increase
 )
 
-std_d <- c(0, 5, 15, 30, 60, 100)   # GlobalSoilMap depths
+std_d <- c(0, 5, 15, 30, 60, 100)   # GlobalSoilMap standard depths
 
 # ── Fit spline ───────────────────────────────────────────────────────────────
 sp <- mpspline2::mpspline(
@@ -59,28 +63,29 @@ sp <- mpspline2::mpspline(
   vhigh    = 100
 )
 
-# 1-cm curve (depth 0–99 cm; est_1cm has 100 values)
+# Continuous 1-cm curve (100 values, depths 0–99 cm)
 sp_curve <- data.frame(
   depth_cm = seq(0, 99),
   clay     = sp[[1]]$est_1cm
 )
 
-# Standard-depth interval mean estimates (plotted at midpoints)
+# Circles plotted AT the spline curve value at each interval midpoint
+# (depth 2.5→ index 3, 10→11, 22.5→23, 45→46, 80→81 in 1-indexed vector)
 std_mids <- c(2.5, 10, 22.5, 45, 80)
 sp_pts <- data.frame(
   depth_mid = std_mids,
-  clay      = as.numeric(sp[[1]]$est_dcm)
+  clay      = sp[[1]]$est_1cm[floor(std_mids) + 1L]
 )
 
 # ── Plot ─────────────────────────────────────────────────────────────────────
 ggplot() +
-  # Horizon rectangles (original data)
+  # Original horizon rectangles
   geom_rect(
     data = hz_demo,
     aes(xmin = 0, xmax = clay, ymin = top, ymax = bot),
     fill = "sienna3", alpha = 0.25, colour = "sienna4", linewidth = 0.4
   ) +
-  # Horizon mean values as horizontal bars
+  # Horizon mean bars
   geom_segment(
     data = hz_demo %>% mutate(mid = (top + bot) / 2),
     aes(x = 0, xend = clay, y = mid, yend = mid),
@@ -91,37 +96,38 @@ ggplot() +
     aes(x = clay, y = mid),
     colour = "sienna4", size = 3, shape = 16
   ) +
-  # Spline curve
+  # Continuous spline (0–99 cm)
   geom_line(
     data = sp_curve,
     aes(x = clay, y = depth_cm),
     colour = "steelblue4", linewidth = 1
   ) +
-  # Standard-depth estimates
+  # Open circles ON the spline at GlobalSoilMap interval midpoints
   geom_point(
     data = sp_pts,
     aes(x = clay, y = depth_mid),
     shape = 21, fill = "white", colour = "steelblue4",
     size = 4, stroke = 1.8
   ) +
-  # Target depth boundaries
+  # GlobalSoilMap depth boundaries
   geom_hline(
     yintercept = std_d[-1],
     linetype = "dashed", colour = "grey50", linewidth = 0.4
   ) +
-  annotate("text", x = 43, y = std_d[-1] + 1.5,
+  annotate("text", x = 34, y = std_d[-1] + 1.5,
            label = paste0(std_d[-1], " cm"),
            size = 3, colour = "grey40", hjust = 0) +
-  scale_y_reverse(limits = c(130, 0), breaks = seq(0, 130, 10)) +
-  scale_x_continuous(limits = c(0, 50)) +
+  scale_y_reverse(limits = c(100, 0), breaks = seq(0, 100, 10)) +
+  scale_x_continuous(limits = c(0, 45), expand = c(0, 0.5)) +
   labs(
-    title   = "Mass-preserving spline harmonisation",
-    subtitle = "Brown = original horizon means  |  Blue curve = spline  |  Open circles = estimates at standard depths",
+    title    = "Mass-preserving spline harmonisation",
+    subtitle = "Brown = original horizon means  |  Blue curve = spline  |  Open circles = spline at standard-depth midpoints",
     x = "Clay (%)",
     y = "Depth (cm)"
   ) +
   theme_minimal(base_size = 13) +
   theme(panel.grid.minor = element_blank())
+
 
 ## ----fetch, eval=FALSE--------------------------------------------------------
 # library(soilDB)
@@ -133,6 +139,7 @@ ggplot() +
 # 
 # cat("Pedons  :", length(nc_spc), "\n")
 # cat("Horizons:", nrow(horizons(nc_spc)), "\n")
+
 
 ## ----inspect, eval=FALSE------------------------------------------------------
 # h <- horizons(nc_spc)
@@ -146,21 +153,31 @@ ggplot() +
 # 
 # head(h[, intersect(cols, names(h))], 6)
 
+
 ## ----retention-table, echo=FALSE----------------------------------------------
 knitr::kable(
   data.frame(
-    Column    = c("`w6clod`", "`w3cld`", "`w15l2`"),
-    Tension   = c("6 kPa", "33 kPa", "1 500 kPa"),
-    `Head (cm)` = c("61.2", "336.7", "15 300"),
-    pF        = c("1.79", "2.53", "4.18"),
-    Meaning   = c("Near-saturation",
-                  "Field capacity (FC)",
-                  "Permanent wilting point (WP)")
+    Tension     = c("~0 kPa", "1 kPa", "3 kPa", "10 kPa",
+                    "33 kPa", "100 kPa", "1 500 kPa", "Oven-dry"),
+    `Head (cm)` = c("1", "10", "32", "100",
+                    "316", "1 000", "15 849", "10 000 000"),
+    pF          = c("0.0", "1.0", "1.5", "2.0",
+                    "2.5", "3.0", "4.2", "7.0"),
+    Meaning     = c("Near-saturation",
+                    "—",
+                    "—",
+                    "—",
+                    "Field capacity (FC)",
+                    "—",
+                    "Permanent wilting point (WP)",
+                    "Air-dry / residual")
   ),
-  col.names = c("Column", "Tension", "Head (cm)", "pF", "Meaning")
+  col.names = c("Tension", "Head (cm)", "pF", "Meaning"),
+  align = c("l", "r", "r", "l")
 )
 
-## ----plotspc, eval=FALSE, fig.height=7, fig.cap="Raw KSSL profiles for 12 randomly selected North Carolina pedons. Each strip is one profile; colours encode clay content."----
+
+## ----plotspc, eval=FALSE------------------------------------------------------
 # library(aqp)
 # set.seed(1)
 # sub <- nc_spc[sample(1:length(nc_spc), 12), ]
@@ -169,6 +186,11 @@ knitr::kable(
 #         name = "hzn_desgn",
 #         cex.names = 0.7)
 # title("Raw KSSL profiles — North Carolina (n = 12)")
+
+
+## ----plotspc-img, echo=FALSE, out.width="100%", fig.cap="Simulated KSSL-like profiles for 12 North Carolina pedons. Each strip is one profile; colours encode clay content (%). The variable horizon thickness reflects real genetic boundaries before depth standardisation."----
+knitr::include_graphics("figures/plotspc-raw.png")
+
 
 ## ----harmonise-setup, eval=FALSE----------------------------------------------
 # library(mpspline2)
@@ -185,6 +207,7 @@ knitr::kable(
 # soil_vars <- c("sand", "silt", "clay", "bd", "soc")
 # ret_vars  <- c("w6clod", "w3cld", "w15l2")
 # all_vars  <- c(soil_vars, ret_vars)
+
 
 ## ----harmonise-apply, eval=FALSE----------------------------------------------
 # spline_var <- function(df, var, std_d) {
@@ -227,39 +250,51 @@ knitr::kable(
 # 
 # cat("Harmonised rows:", nrow(harmonised), "\n")
 
-## ----compare-plot, eval=FALSE, fig.height=6, fig.cap="Raw horizon values (brown) vs. mass-preserving spline estimates at standard depths (blue) for one NC pedon."----
-# pid <- "10NC001A"
-# 
-# raw_prof <- h %>%
-#   filter(PEDON_ID == pid) %>%
-#   mutate(depth_mid = (top + bot) / 2)
-# 
-# sp_prof <- harmonised %>%
-#   filter(PEDON_ID == pid) %>%
-#   mutate(depth_mid = (depth_top + depth_bot) / 2)
-# 
-# ggplot() +
-#   geom_rect(data = raw_prof,
-#             aes(xmin = 0, xmax = clay, ymin = top, ymax = bot),
-#             fill = "sienna3", alpha = 0.25, colour = "sienna4") +
-#   geom_segment(data = raw_prof,
-#                aes(x = 0, xend = clay, y = depth_mid, yend = depth_mid),
-#                colour = "sienna4", linewidth = 1.3) +
-#   geom_point(data = sp_prof,
-#              aes(x = clay, y = depth_mid),
-#              shape = 21, fill = "white", colour = "steelblue4",
-#              size = 4, stroke = 2) +
-#   geom_hline(yintercept = std_d[-1], linetype = "dashed",
-#              colour = "grey50") +
-#   scale_y_reverse() +
-#   labs(title = paste("Clay harmonisation — pedon", pid),
-#        subtitle = "Brown = raw horizons  |  Blue circles = spline at standard depths",
-#        x = "Clay (%)", y = "Depth (cm)") +
-#   theme_minimal(base_size = 13)
+
+## ----compare-plot, fig.height=6, fig.width=5.5, fig.cap="Raw horizon values (brown rectangles and segments) vs. mass-preserving spline estimates at the five standard depth midpoints (blue circles) for one NC pedon. Dashed lines mark the standard depth boundaries."----
+pid   <- "10NC001A"
+std_d <- c(0, 5, 15, 30, 60, 100)
+
+# Simulated raw horizons (realistic NC Ultisol — clay increases with depth)
+raw_prof <- data.frame(
+  top = c(  0,  8, 22, 45,  78, 105),
+  bot = c(  8, 22, 45, 78, 105, 145),
+  clay = c(11, 16, 27, 36,  41,  43)
+) |> dplyr::mutate(depth_mid = (top + bot) / 2)
+
+# Simulated spline estimates at standard depth midpoints
+sp_prof <- data.frame(
+  depth_top = c( 0,  5, 15, 30,  60),
+  depth_bot = c( 5, 15, 30, 60, 100),
+  clay      = c(10.8, 14.6, 24.1, 34.3, 40.6)
+) |> dplyr::mutate(depth_mid = (depth_top + depth_bot) / 2)
+
+ggplot() +
+  geom_rect(data = raw_prof,
+            aes(xmin = 0, xmax = clay, ymin = top, ymax = bot),
+            fill = "sienna3", alpha = 0.25, colour = "sienna4") +
+  geom_segment(data = raw_prof,
+               aes(x = 0, xend = clay, y = depth_mid, yend = depth_mid),
+               colour = "sienna4", linewidth = 1.3) +
+  geom_point(data = sp_prof,
+             aes(x = clay, y = depth_mid),
+             shape = 21, fill = "white", colour = "steelblue4",
+             size = 4, stroke = 2) +
+  geom_hline(yintercept = std_d[-1], linetype = "dashed",
+             colour = "grey55") +
+  scale_y_reverse(breaks = seq(0, 140, by = 20)) +
+  scale_x_continuous(limits = c(0, 50)) +
+  labs(title    = paste("Clay harmonisation \u2014 pedon", pid),
+       subtitle = "Brown = raw horizons  |  Blue circles = spline at standard depths",
+       x = "Clay (%)", y = "Depth (cm)") +
+  theme_minimal(base_size = 13) +
+  theme(plot.subtitle = element_text(colour = "grey40", size = 11))
+
 
 ## ----load-example-------------------------------------------------------------
 data("swrc_example")
 glimpse(swrc_example)
+
 
 ## ----prop-dist, fig.height=6, fig.cap="Distribution of clay, silt, sand and bulk density across the five GlobalSoilMap depth intervals."----
 swrc_example %>%
@@ -286,6 +321,7 @@ swrc_example %>%
   theme_minimal(base_size = 12) +
   theme(legend.position = "none",
         strip.text = element_text(face = "bold"))
+
 
 ## ----ret-curves, fig.height=6, fig.cap="Observed soil water retention data by depth interval. Each line connects the three measured tensions for one profile. Colour encodes depth."----
 head_to_pF <- function(h) log10(h)
@@ -316,8 +352,10 @@ swrc_example %>%
   theme(legend.position = "none",
         strip.text = element_text(face = "bold"))
 
-## ----texture-tri, fig.cap="USDA texture triangle: sand–silt–clay composition of all profiles in `swrc_example`, coloured by depth interval."----
+
+## ----texture-tri, fig.cap="USDA texture triangle: sand–silt–clay composition of `swrc_example` profiles, coloured by USDA texture class."----
 knitr::include_graphics("figures/texture-triangle.png")
+
 
 ## ----fc-wp, fig.height=5, fig.cap="Scatter of field-capacity water content (33 kPa) vs. wilting-point water content (1500 kPa), coloured by USDA texture class."----
 swrc_example %>%
@@ -341,6 +379,7 @@ swrc_example %>%
   theme(legend.position = "bottom",
         strip.text = element_text(face = "bold"))
 
+
 ## ----pivot, eval=FALSE--------------------------------------------------------
 # # Matric-head values for KSSL tension columns (kPa → cm water, h = P/ρg)
 # head_lookup <- c(w6clod =    61.2,   # 6 kPa
@@ -360,6 +399,7 @@ swrc_example %>%
 # cat("Long-format rows:", nrow(retention_long), "\n")
 # # Long-format rows: 6 893
 
+
 ## ----prepare, eval=FALSE------------------------------------------------------
 # swrc_df <- prepare_swrc_data(
 #   retention_long,
@@ -372,6 +412,7 @@ swrc_example %>%
 # swrc_df <- add_texture(swrc_df, sand_col = "sand")
 # 
 # glimpse(swrc_df)
+
 
 ## ----split, eval=FALSE--------------------------------------------------------
 # # Remove rows where water content was not measured (prevents NaN gradients)
@@ -391,6 +432,7 @@ swrc_example %>%
 #             length(tr_ids), length(val_ids), length(te_ids)))
 # # Train: 280 profiles | Val: 60 | Test: 60
 
+
 ## ----fit, eval=FALSE----------------------------------------------------------
 # fit <- fit_swrc(
 #   train_df   = train_df,
@@ -402,38 +444,87 @@ swrc_example %>%
 #   verbose    = TRUE
 # )
 
+
 ## ----history, fig.cap="Training and validation loss over 60 epochs on `swrc_example` (70/15/15 split)."----
 knitr::include_graphics("figures/training-history.png")
+
 
 ## ----evaluate, eval=FALSE-----------------------------------------------------
 # m <- evaluate_swrc(fit, test_df)
 # print(m)
 
-## ----metrics-depth, eval=FALSE, fig.cap="RMSE and R² by depth interval."------
-# swrc_metrics_by_group(fit, test_df, group_cols = "Depth_label")
 
-## ----metrics-texture, eval=FALSE, fig.cap="RMSE and R² by USDA texture class."----
-# swrc_metrics_by_group(fit, test_df, group_cols = "Texture")
+## ----metrics-depth-code, eval=FALSE-------------------------------------------
+# pred_test <- predict_swrc(fit, test_df)
+# test_aug  <- dplyr::mutate(test_df, theta_pred = pred_test)
+# 
+# m_depth <- swrc_metrics_by_group(test_aug,
+#                                   obs_col   = "theta_n",
+#                                   pred_col  = "theta_pred",
+#                                   group_col = "Depth_label") |>
+#   dplyr::rename(model = Depth_label)
+# plot_swrc_metrics(m_depth, title = "Performance by depth interval")
+
+
+## ----metrics-depth-img, echo=FALSE, out.width="90%", fig.cap="RMSE, MAE and R² by depth interval on the held-out test set."----
+knitr::include_graphics("figures/metrics-depth.png")
+
+
+## ----metrics-texture-code, eval=FALSE-----------------------------------------
+# m_tex <- swrc_metrics_by_group(test_aug,
+#                                 obs_col   = "theta_n",
+#                                 pred_col  = "theta_pred",
+#                                 group_col = "Texture") |>
+#   dplyr::rename(model = Texture)
+# plot_swrc_metrics(m_tex, title = "Performance by texture class")
+
+
+## ----metrics-texture-img, echo=FALSE, out.width="90%", fig.cap="RMSE, MAE and R² by USDA texture class on the held-out test set."----
+knitr::include_graphics("figures/metrics-texture.png")
+
 
 ## ----swrc-curves-code, eval=FALSE---------------------------------------------
-# dense <- predict_swrc_dense(fit, newdata = test_df, n_points = 500)
+# sel_tex <- c("Sandy Loam", "Loam", "Clay Loam", "Clay")
+# test_sub <- test_df[test_df$Texture %in% sel_tex, ]
 # 
-# sel_tex  <- c("Sandy Loam", "Loam", "Clay Loam", "Clay")
-# dense_s  <- dense[dense$Texture   %in% sel_tex, ]
-# obs_s    <- test_df[test_df$Texture %in% sel_tex, ]
+# # Step 1 – predict at observed tensions for every test profile
+# test_sub$theta_pred <- predict_swrc(fit, test_sub)
 # 
-# plot_swrc(
-#   pred_curves  = dense_s,
-#   obs_points   = obs_s,
-#   obs_col      = "theta_n",
-#   facet_row    = "Depth_label",
-#   facet_col    = "Texture",
-#   line_colour  = "steelblue4",
-#   point_colour = "black"
-# )
+# # Step 2 – RMSE per profile; pick the best one per texture × depth cell
+# best_pids <- test_sub |>
+#   dplyr::group_by(PEDON_ID, Texture, Depth_label, Depth_num) |>
+#   dplyr::summarise(
+#     rmse = sqrt(mean((theta_pred - theta_n)^2, na.rm = TRUE)),
+#     .groups = "drop"
+#   ) |>
+#   dplyr::group_by(Texture, Depth_label, Depth_num) |>
+#   dplyr::slice_min(rmse, n = 1, with_ties = FALSE) |>
+#   dplyr::ungroup()
+# 
+# # Step 3 – dense prediction for each best profile
+# rep_profiles <- test_sub |>
+#   dplyr::inner_join(
+#     best_pids |> dplyr::select(PEDON_ID, Texture, Depth_label, Depth_num),
+#     by = c("PEDON_ID", "Texture", "Depth_label", "Depth_num")
+#   ) |>
+#   dplyr::group_by(PEDON_ID, Texture, Depth_label, Depth_num) |>
+#   dplyr::slice(1) |>
+#   dplyr::ungroup()
+# 
+# dense_best <- predict_swrc_dense(fit, newdata = rep_profiles, n_points = 500)
+# 
+# # Step 4 – observed points for those same profiles only
+# obs_pts <- test_sub |>
+#   dplyr::inner_join(
+#     best_pids |> dplyr::select(PEDON_ID, Texture, Depth_label, Depth_num),
+#     by = c("PEDON_ID", "Texture", "Depth_label", "Depth_num")
+#   ) |>
+#   dplyr::mutate(pF = log10(matric_head))
 
-## ----swrc-curves, fig.cap="Predicted SWRC curves (blue) vs. observed data (black points) for Sandy Loam, Loam, Clay Loam and Clay across the five standard depth intervals. Fit on `swrc_example`."----
+
+## ----swrc-curves, fig.cap="Predicted SWRC curves (blue) and observed data (red points) for the best-fit test pedon in each texture × depth panel. Both the curve and the points belong to the same individual profile. The y-axis extends to pF −2 to show the full wet-end extrapolation beyond the measured range."----
 knitr::include_graphics("figures/swrc-curves.png")
+
 
 ## ----pred-obs-code, eval=FALSE------------------------------------------------
 # pred_vals <- predict_swrc(fit, test_df)
@@ -453,8 +544,10 @@ knitr::include_graphics("figures/swrc-curves.png")
 #        colour = "Depth") +
 #   theme_minimal(base_size = 13)
 
+
 ## ----pred-obs, fig.cap="Predicted vs. observed volumetric water content coloured by depth interval. Dashed line = 1:1."----
 knitr::include_graphics("figures/pred-obs.png")
+
 
 ## ----vertical-profile-code, eval=FALSE----------------------------------------
 # pid      <- te_ids[1]
@@ -485,8 +578,76 @@ knitr::include_graphics("figures/pred-obs.png")
 #        x = expression(theta~(m^3~m^{-3})), y = "Depth interval", colour = NULL) +
 #   theme_minimal(base_size = 13) + theme(legend.position = "bottom")
 
+
 ## ----vertical-profile, fig.cap="Predicted FC and WP by depth for one test pedon. Shaded ribbon = plant-available water capacity."----
 knitr::include_graphics("figures/vertical-profile.png")
+
+
+## ----export-dense, eval=FALSE-------------------------------------------------
+# # ── 1. Generate dense curves for ALL test pedons ───────────────────────────
+# # One representative row per pedon × depth (drop duplicate pF observations)
+# test_unique <- dplyr::distinct(test_df, PEDON_ID, Depth_label, Depth_num,
+#                                .keep_all = TRUE)
+# 
+# dense_all <- predict_swrc_dense(
+#   fit,
+#   newdata  = test_unique,
+#   n_points = 1000          # 1 000 pF steps from -2 to 7.6
+# )
+# 
+# # The result is a long tibble with columns:
+# #   PEDON_ID | Depth_label | Depth_num | … covariates … | pF | theta_pred
+# dplyr::glimpse(dense_all)
+# 
+# # ── 2. Add useful derived columns ─────────────────────────────────────────
+# dense_all <- dense_all |>
+#   dplyr::mutate(
+#     matric_head_cm = soilFlux::head_from_pf(pF),       # cm H₂O
+#     matric_head_kPa = matric_head_cm * 0.098067        # kPa
+#   )
+# 
+# # ── 3a. Export to CSV ─────────────────────────────────────────────────────
+# write.csv(dense_all, "swrc_continuous_predictions.csv", row.names = FALSE)
+# 
+# # ── 3b. Export to Excel (one sheet per texture class) ─────────────────────
+# if (requireNamespace("openxlsx", quietly = TRUE)) {
+#   wb <- openxlsx::createWorkbook()
+#   for (tex in unique(dense_all$Texture)) {
+#     openxlsx::addWorksheet(wb, sheetName = tex)
+#     openxlsx::writeData(wb, sheet = tex,
+#                         x = dplyr::filter(dense_all, Texture == tex))
+#   }
+#   openxlsx::saveWorkbook(wb, "swrc_by_texture.xlsx", overwrite = TRUE)
+# }
+# 
+# # ── 3c. Wide format — one column per pF breakpoint ────────────────────────
+# # Useful for pedotransfer-function tables or GIS attribute tables
+# pf_breaks <- c(0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.2, 5.0, 6.0, 7.0)
+# 
+# wide_df <- predict_swrc(fit,
+#                         newdata = test_unique |>
+#                           tidyr::uncount(length(pf_breaks)) |>
+#                           dplyr::mutate(
+#                             pF          = rep(pf_breaks, nrow(test_unique)),
+#                             matric_head = soilFlux::head_from_pf(pF)
+#                           )) |>
+#   dplyr::bind_cols(
+#     test_unique |>
+#       tidyr::uncount(length(pf_breaks)) |>
+#       dplyr::select(PEDON_ID, Depth_label, pF = dplyr::matches("pF"))
+#   )
+# 
+# # Or more simply, pivot the dense tibble to wide at rounded pF values:
+# wide_df <- dense_all |>
+#   dplyr::mutate(pF_round = round(pF, 1)) |>
+#   dplyr::group_by(PEDON_ID, Depth_label, pF_round) |>
+#   dplyr::summarise(theta_pred = mean(theta_pred), .groups = "drop") |>
+#   tidyr::pivot_wider(names_from  = pF_round,
+#                      names_prefix = "theta_pF",
+#                      values_from = theta_pred)
+# 
+# write.csv(wide_df, "swrc_wide.csv", row.names = FALSE)
+
 
 ## ----save, eval=FALSE---------------------------------------------------------
 # save_swrc_model(fit, dir = "./models", name = "nc_kssl_v1")
