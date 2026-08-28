@@ -17,19 +17,19 @@ Norouzi et al. (2025).
 ### What is the SWRC?
 
 The soil water retention curve describes the relationship between
-volumetric water content ($\theta$, m³/m³) and matric potential
+volumetric water content ($`\theta`$, m³/m³) and matric potential
 (expressed as pF = log₁₀(*h* \[cm\])). It is a key input to most
 hydrological and land-surface models.
 
 ### Key features
 
-| Feature                      | Description                                                                  |
-|------------------------------|------------------------------------------------------------------------------|
+| Feature | Description |
+|----|----|
 | **Monotone by construction** | θ decreases with pF by architecture (cumulative integral of positive slopes) |
-| **Physics-informed**         | Four residual constraints enforce known physical behaviour                   |
-| **Continuous output**        | Predicts θ at *any* pF value, not just standard pressure heads               |
-| **Multi-covariate**          | Uses texture (sand/silt/clay fractions), bulk density, SOC, and depth        |
-| **Ready to save/load**       | Weights persisted via Keras HDF5 for spatial prediction                      |
+| **Physics-informed** | Four residual constraints enforce known physical behaviour |
+| **Continuous output** | Predicts θ at *any* pF value, not just standard pressure heads |
+| **Multi-covariate** | Uses texture (sand/silt/clay fractions), bulk density, SOC, and depth |
+| **Ready to save/load** | Weights persisted via Keras HDF5 for spatial prediction |
 
 ------------------------------------------------------------------------
 
@@ -38,6 +38,7 @@ hydrological and land-surface models.
 ### Installation
 
 ``` r
+
 # Install development version from GitHub
 remotes::install_github("hugo-rodrigues/soilFlux")
 
@@ -48,6 +49,7 @@ tensorflow::install_tensorflow()
 ### Minimal example
 
 ``` r
+
 library(soilFlux)
 
 # 1. Load and prepare data --------------------------------------------------
@@ -118,6 +120,7 @@ expects (at minimum):
 The package automatically detects and corrects common unit issues:
 
 ``` r
+
 # Bulk density: if median > 10, assumes kg/m3 and converts to g/cm3
 fix_bd_units(c(1200, 1450, 1300))   # kg/m3 -> g/cm3
 
@@ -133,12 +136,14 @@ theta_unit_factor(c(30, 40, 25))    # returns 100
 
 The model output is:
 
-$$\widehat{\theta}\left( \text{pF} \right) = \theta_{s} - \int_{0}^{\text{pF}}\text{softplus}\left( s(t) \right)\, dt$$
+``` math
+\hat{\theta}(\text{pF}) = \theta_s - \int_0^{\text{pF}} \text{softplus}(s(t)) \, dt
+```
 
-where $s(t)$ is a 1-channel Conv1D output. Because softplus \> 0 always,
-the integral is strictly increasing, so $\widehat{\theta}$ is **strictly
-decreasing** — monotonicity is guaranteed *by construction*, not by
-post-processing.
+where $`s(t)`$ is a 1-channel Conv1D output. Because softplus \> 0
+always, the integral is strictly increasing, so $`\hat{\theta}`$ is
+**strictly decreasing** — monotonicity is guaranteed *by construction*,
+not by post-processing.
 
 ### Inputs to the model
 
@@ -171,6 +176,7 @@ Plus two data-loss weights:
 | λ₂   | Dry-end data loss (pF \> 4.2) | 10      |
 
 ``` r
+
 # Exact replication of Norouzi et al. (2025) Table 1
 norouzi_lambdas("norouzi")
 
@@ -183,6 +189,7 @@ norouzi_lambdas("smooth")
 ## Saving and loading models
 
 ``` r
+
 # Save
 save_swrc_model(fit, dir = "./models", name = "model_5")
 
@@ -201,6 +208,7 @@ pred <- predict_swrc(fit2, newdata = test_df)
 ### SWRC curves
 
 ``` r
+
 dense <- predict_swrc_dense(fit, newdata = test_df, n_points = 500)
 
 plot_swrc(
@@ -217,6 +225,7 @@ plot_swrc(
 ### Predicted vs. observed
 
 ``` r
+
 pred_df <- data.frame(
   theta_n         = test_df$theta_n,
   theta_predicted = predict_swrc(fit, test_df),
@@ -228,6 +237,7 @@ plot_pred_obs(pred_df, group_col = "Texture")
 ### Training history
 
 ``` r
+
 plot_training_history(fit)
 ```
 
@@ -236,6 +246,7 @@ plot_training_history(fit)
 ## Texture classification
 
 ``` r
+
 classify_texture(
   sand = c(70, 20, 10),
   silt = c(15, 50, 30),
@@ -254,6 +265,7 @@ texture_triangle(df, color_col = "Texture")
 ## Session information
 
 ``` r
+
 sessionInfo()
 ```
 

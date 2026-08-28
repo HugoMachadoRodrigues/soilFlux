@@ -28,7 +28,9 @@ guaranteed *by architecture*.
 
 The Van Genuchten (1980) equation is the standard parametric SWRC model:
 
-$$\theta(h) = \theta_{r} + \frac{\theta_{s} - \theta_{r}}{\left\lbrack 1 + (\alpha\, h)^{n} \right\rbrack^{1 - 1/n}}$$
+``` math
+\theta(h) = \theta_r + \frac{\theta_s - \theta_r}{\left[1 + (\alpha\,h)^n\right]^{1-1/n}}
+```
 
 where *h* = matric potential (cm), θ_r = residual water content, θ_s =
 saturated water content, α = inverse air-entry pressure, and *n* =
@@ -39,22 +41,24 @@ sample** and a nonlinear optimiser — and the parametric form can still
 violate monotonicity near the wet end. soilFlux replaces parameter
 fitting with a single forward pass through a trained neural network:
 
-$$\widehat{\theta}\left( \text{pF} \right) = \theta_{s} - \int_{0}^{\text{pF}}\text{softplus}\!(s(t))\, dt$$
+``` math
+\hat{\theta}(\text{pF}) = \theta_s - \int_0^{\text{pF}} \text{softplus}\!\bigl(s(t)\bigr)\,dt
+```
 
-where $s(t)$ is a Conv1D output and softplus \> 0 everywhere, so the
-integral is strictly increasing and $\widehat{\theta}$ is **strictly
+where $`s(t)`$ is a Conv1D output and softplus \> 0 everywhere, so the
+integral is strictly increasing and $`\hat{\theta}`$ is **strictly
 decreasing** — *monotonicity is a structural property, not a
 post-processing step.*
 
-|                         | Van Genuchten                    | Norouzi et al. (MLP-PINN)        | soilFlux (CNN1D-PINN)               |
-|-------------------------|----------------------------------|----------------------------------|-------------------------------------|
-| **Inputs**              | Measured θ at ≥ 4 pressure heads | Texture, OC, BD, depth           | Texture, OC, BD, depth              |
-| **Outputs**             | θ at *any* h (after fitting)     | θ at *any* pF (direct inference) | θ at *any* pF (direct inference)    |
-| **Backbone**            | —                                | MLP                              | **Conv1D**                          |
-| **Monotonicity**        | Not guaranteed                   | ✅ By architecture               | ✅ By architecture                  |
-| **Physics constraints** | None                             | ✅ 4 residual constraints        | ✅ 4 residual constraints (adapted) |
-| **New samples**         | Re-fit required                  | Single forward pass              | Single forward pass                 |
-| **Uncertainty**         | Delta method / bootstrap         | —                                | Prediction interval via ensemble    |
+|  | Van Genuchten | Norouzi et al. (MLP-PINN) | soilFlux (CNN1D-PINN) |
+|----|----|----|----|
+| **Inputs** | Measured θ at ≥ 4 pressure heads | Texture, OC, BD, depth | Texture, OC, BD, depth |
+| **Outputs** | θ at *any* h (after fitting) | θ at *any* pF (direct inference) | θ at *any* pF (direct inference) |
+| **Backbone** | — | MLP | **Conv1D** |
+| **Monotonicity** | Not guaranteed | ✅ By architecture | ✅ By architecture |
+| **Physics constraints** | None | ✅ 4 residual constraints | ✅ 4 residual constraints (adapted) |
+| **New samples** | Re-fit required | Single forward pass | Single forward pass |
+| **Uncertainty** | Delta method / bootstrap | — | Prediction interval via ensemble |
 
 ------------------------------------------------------------------------
 
@@ -81,7 +85,9 @@ MLP.
 The total training loss combines a **data term** and four **physics
 residual terms**, each weighted by a tunable λ:
 
-$$\mathcal{L} = \underset{\text{data loss}}{\underbrace{\lambda_{1}\mathcal{L}_{\text{wet}} + \lambda_{2}\mathcal{L}_{\text{dry}}}} + \underset{\text{physics loss}}{\underbrace{\lambda_{3}\mathcal{L}_{S1} + \lambda_{4}\mathcal{L}_{S2} + \lambda_{5}\mathcal{L}_{S3} + \lambda_{6}\mathcal{L}_{S4}}}$$
+``` math
+\mathcal{L} = \underbrace{\lambda_1 \mathcal{L}_{\text{wet}} + \lambda_2 \mathcal{L}_{\text{dry}}}_{\text{data loss}} + \underbrace{\lambda_3 \mathcal{L}_{S1} + \lambda_4 \mathcal{L}_{S2} + \lambda_5 \mathcal{L}_{S3} + \lambda_6 \mathcal{L}_{S4}}_{\text{physics loss}}
+```
 
 ### Data loss
 
@@ -89,7 +95,9 @@ The observed data are split at matric head = 4.2 cm (pF ≈ 0.62, near
 saturation) and weighted separately to balance the large dynamic range
 of the curve:
 
-$$\mathcal{L}_{\text{wet}} = \frac{1}{N_{w}}\sum\limits_{i \in \text{wet}}({\widehat{\theta}}_{i} - \theta_{i})^{2},\qquad\mathcal{L}_{\text{dry}} = \frac{1}{N_{d}}\sum\limits_{i \in \text{dry}}({\widehat{\theta}}_{i} - \theta_{i})^{2}$$
+``` math
+\mathcal{L}_{\text{wet}} = \frac{1}{N_w}\sum_{i \in \text{wet}} \bigl(\hat\theta_i - \theta_i\bigr)^2, \qquad \mathcal{L}_{\text{dry}} = \frac{1}{N_d}\sum_{i \in \text{dry}} \bigl(\hat\theta_i - \theta_i\bigr)^2
+```
 
 with λ₁ = 1, λ₂ = 10 — the dry end is up-weighted because observed
 values are close to zero and small absolute errors carry proportionally
@@ -97,25 +105,33 @@ more weight.
 
 ### Physics residuals
 
-Collocation points {$t_{j}$} are sampled from each constraint domain at
+Collocation points {$`t_j`$} are sampled from each constraint domain at
 each training step. Gradients are computed via automatic differentiation
 (TensorFlow `GradientTape`).
 
 **S1 — Linear dry end**   (domain: pF ∈ \[5.0, 7.6\], λ₃ = 1)
 
-$$\mathcal{L}_{S1} = \frac{1}{M}\sum\limits_{j}\left| \frac{\partial^{2}\widehat{\theta}}{\partial{pF}^{2}}|_{t_{j}} \right|$$
+``` math
+\mathcal{L}_{S1} = \frac{1}{M}\sum_{j} \left|\frac{\partial^2\hat\theta}{\partial \mathrm{pF}^2}\bigg|_{t_j}\right|
+```
 
 **S2 — Non-negativity**   (domain: pF = 6.2, λ₄ = 1 000)
 
-$$\mathcal{L}_{S2} = \frac{1}{M}\sum\limits_{j}\max\!(0,\, - \widehat{\theta}(6.2))$$
+``` math
+\mathcal{L}_{S2} = \frac{1}{M}\sum_{j} \max\!\bigl(0,\,-\hat\theta(6.2)\bigr)
+```
 
 **S3 — Non-positivity**   (domain: pF = 7.6, λ₅ = 1 000)
 
-$$\mathcal{L}_{S3} = \frac{1}{M}\sum\limits_{j}\max\!(0,\,\widehat{\theta}(7.6))$$
+``` math
+\mathcal{L}_{S3} = \frac{1}{M}\sum_{j} \max\!\bigl(0,\,\hat\theta(7.6)\bigr)
+```
 
 **S4 — Saturated plateau**   (domain: pF ∈ \[−2.0, −0.3\], λ₆ = 1)
 
-$$\mathcal{L}_{S4} = \frac{1}{M}\sum\limits_{j}\left| \frac{\partial\widehat{\theta}}{\partial{pF}}|_{t_{j}} \right|$$
+``` math
+\mathcal{L}_{S4} = \frac{1}{M}\sum_{j} \left|\frac{\partial\hat\theta}{\partial \mathrm{pF}}\bigg|_{t_j}\right|
+```
 
 **S1** enforces that the curve becomes a straight line at the dry end
 (orange region) — the most visible structural difference from Van
@@ -153,15 +169,17 @@ for a reproducible workflow.
 
 ## Tutorials & vignettes
 
-| Vignette                                                                                                                    | Description                                             |
-|-----------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------|
-| [**Introduction**](https://hugomachadorodrigues.github.io/soilFlux/articles/introduction.html)                              | Package overview, quick start, and core API walkthrough |
-| [**Pedometric workflow with KSSL data**](https://hugomachadorodrigues.github.io/soilFlux/articles/pedometric-workflow.html) | End-to-end tutorial using real USDA KSSL pedons         |
+| Vignette | Description |
+|----|----|
+| [**Introduction**](https://hugomachadorodrigues.github.io/soilFlux/articles/introduction.html) | Package overview, quick start, and core API walkthrough |
+| [**Pedometric workflow with KSSL data**](https://hugomachadorodrigues.github.io/soilFlux/articles/pedometric-workflow.html) | End-to-end workflow following the USDA KSSL data model. The `fetchKSSL()` download step is shown but not executed — all code that runs uses the synthetic `swrc_example` |
 
 ### Pedometric workflow — what’s covered
 
 The pedometric workflow tutorial walks through a complete data-science
-pipeline on publicly available USDA KSSL data:
+pipeline following the USDA KSSL data model. The download step is shown
+but **not executed**; every chunk that runs does so on the package’s
+synthetic `swrc_example` dataset:
 
 1.  **Data harmonisation** — depth standardisation with Bishop et
     al. (1999) mass-preserving quadratic splines (`mpspline2`) to five
@@ -184,14 +202,39 @@ pipeline on publicly available USDA KSSL data:
     4.2) plotted against depth for a visual agronomic interpretation.
 
 ``` r
+
 vignette("pedometric-workflow", package = "soilFlux")
 ```
+
+------------------------------------------------------------------------
+
+## Data and redistribution
+
+**`soilFlux` does not bundle or redistribute any USDA-NRCS KSSL/NCSS,
+OSSL, or other third-party soil dataset.**
+
+The only dataset shipped with the package is `swrc_example`, and it is
+**synthetic**: it is generated by `data-raw/create_example_data.R` from
+van Genuchten (1980) curves under `set.seed(2025)` and contains no
+measured record (see
+[`?swrc_example`](https://hugomachadorodrigues.github.io/soilFlux/reference/swrc_example.md)).
+Any soil profile identifier appearing in the vignettes (`EXAMPLE-001`,
+`EXAMPLE-002`) is fictitious, as is every console output shown in a
+fenced block.
+
+Real soil characterisation data must be obtained by the user at runtime
+through the official upstream tooling — for KSSL/NCSS that is
+`soilDB::fetchKSSL()`. `soilDB`, `aqp` and `mpspline2` are declared
+under `Suggests`, and every chunk that touches the network is
+`eval = FALSE`, so nothing is downloaded at build, check, or install
+time.
 
 ------------------------------------------------------------------------
 
 ## Installation
 
 ``` r
+
 # Install from GitHub (development version)
 remotes::install_github("HugoMachadoRodrigues/soilFlux")
 
@@ -207,6 +250,7 @@ keras3.
 ## Quick start
 
 ``` r
+
 library(soilFlux)
 
 # 1. Prepare data ──────────────────────────────────────────────────────────
@@ -254,23 +298,23 @@ plot_swrc(dense, obs_points = test_df,
 
 ## Main functions
 
-| Function                                                                                                                                                                                                      | Purpose                                  |
-|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------|
-| [`prepare_swrc_data()`](https://hugomachadorodrigues.github.io/soilFlux/reference/prepare_swrc_data.md)                                                                                                       | Standardise raw soil data for modelling  |
-| [`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)                                                                                                                         | Train the CNN1D-PINN                     |
-| [`predict_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_swrc.md)                                                                                                                 | Predict θ at specific pF / head values   |
-| [`predict_swrc_dense()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_swrc_dense.md)                                                                                                     | Predict full continuous SWRC curves      |
-| [`predict_theta_s()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_theta_s.md)                                                                                                           | Extract modelled saturated water content |
-| [`evaluate_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/evaluate_swrc.md)                                                                                                               | R², RMSE, MAE, Bias on a test set        |
-| [`swrc_metrics()`](https://hugomachadorodrigues.github.io/soilFlux/reference/swrc_metrics.md)                                                                                                                 | Per-pedon regression metrics             |
-| [`norouzi_lambdas()`](https://hugomachadorodrigues.github.io/soilFlux/reference/norouzi_lambdas.md)                                                                                                           | Default loss-weight configurations       |
-| [`build_residual_sets()`](https://hugomachadorodrigues.github.io/soilFlux/reference/build_residual_sets.md)                                                                                                   | Physics collocation points               |
-| [`save_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/save_swrc_model.md) / [`load_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/load_swrc_model.md)     | Persist and reload trained models        |
-| [`plot_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_swrc.md)                                                                                                                       | Continuous SWRC curve figure             |
-| [`plot_pred_obs()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_pred_obs.md)                                                                                                               | Predicted vs. observed scatter           |
-| [`plot_swrc_metrics()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_swrc_metrics.md)                                                                                                       | Metric comparison bar chart              |
-| [`plot_training_history()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_training_history.md)                                                                                               | Training and validation loss curves      |
-| [`classify_texture()`](https://hugomachadorodrigues.github.io/soilFlux/reference/classify_texture.md) / [`texture_triangle()`](https://hugomachadorodrigues.github.io/soilFlux/reference/texture_triangle.md) | USDA texture classification              |
+| Function | Purpose |
+|----|----|
+| [`prepare_swrc_data()`](https://hugomachadorodrigues.github.io/soilFlux/reference/prepare_swrc_data.md) | Standardise raw soil data for modelling |
+| [`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md) | Train the CNN1D-PINN |
+| [`predict_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_swrc.md) | Predict θ at specific pF / head values |
+| [`predict_swrc_dense()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_swrc_dense.md) | Predict full continuous SWRC curves |
+| [`predict_theta_s()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_theta_s.md) | Extract modelled saturated water content |
+| [`evaluate_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/evaluate_swrc.md) | R², RMSE, MAE, Bias on a test set |
+| [`swrc_metrics()`](https://hugomachadorodrigues.github.io/soilFlux/reference/swrc_metrics.md) | Per-pedon regression metrics |
+| [`norouzi_lambdas()`](https://hugomachadorodrigues.github.io/soilFlux/reference/norouzi_lambdas.md) | Default loss-weight configurations |
+| [`build_residual_sets()`](https://hugomachadorodrigues.github.io/soilFlux/reference/build_residual_sets.md) | Physics collocation points |
+| [`save_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/save_swrc_model.md) / [`load_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/load_swrc_model.md) | Persist and reload trained models |
+| [`plot_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_swrc.md) | Continuous SWRC curve figure |
+| [`plot_pred_obs()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_pred_obs.md) | Predicted vs. observed scatter |
+| [`plot_swrc_metrics()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_swrc_metrics.md) | Metric comparison bar chart |
+| [`plot_training_history()`](https://hugomachadorodrigues.github.io/soilFlux/reference/plot_training_history.md) | Training and validation loss curves |
+| [`classify_texture()`](https://hugomachadorodrigues.github.io/soilFlux/reference/classify_texture.md) / [`texture_triangle()`](https://hugomachadorodrigues.github.io/soilFlux/reference/texture_triangle.md) | USDA texture classification |
 
 Full reference:
 [hugomachadorodrigues.github.io/soilFlux](https://hugomachadorodrigues.github.io/soilFlux/reference/index.html)
@@ -295,6 +339,7 @@ If you use soilFlux, please cite:
 > Hydrology*.
 
 ``` r
+
 citation("soilFlux")
 ```
 

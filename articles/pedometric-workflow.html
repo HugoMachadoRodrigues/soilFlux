@@ -12,8 +12,8 @@
 <link rel="icon" sizes="any" href="../favicon.ico">
 <link rel="manifest" href="../site.webmanifest">
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Pedometric Workflow: KSSL Data, Spline Harmonisation, and SWRC Fitting">
 </head>
@@ -69,7 +69,7 @@ horizons to physics-informed retention curves</h3>
                         <h4 data-toc-skip class="author">Hugo
 Rodrigues</h4>
             
-            <h4 data-toc-skip class="date">2026-03-23</h4>
+            <h4 data-toc-skip class="date">2026-08-28</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/vignettes/pedometric-workflow.Rmd" class="external-link"><code>vignettes/pedometric-workflow.Rmd</code></a></small>
       <div class="d-none name"><code>pedometric-workflow.Rmd</code></div>
@@ -269,23 +269,35 @@ each original horizon equals exactly the area of the original rectangle
 <div class="section level2">
 <h2 id="fetching-kssl-data-north-carolina">Fetching KSSL data — North Carolina<a class="anchor" aria-label="anchor" href="#fetching-kssl-data-north-carolina"></a>
 </h2>
+<blockquote>
+<p><strong>Nothing is redistributed here.</strong> <code>soilFlux</code>
+bundles no USDA-NRCS KSSL/NCSS, OSSL, or other third-party soil dataset.
+The only dataset shipped with the package — <code>swrc_example</code> —
+is synthetic (see <code><a href="../reference/swrc_example.html">?swrc_example</a></code>). Every KSSL record used in
+this article must be downloaded by <em>you</em> at runtime through the
+official <code>soilDB::fetchKSSL()</code>; the download chunks are
+<code>eval = FALSE</code> and never run at build or check time. The
+console output reproduced in fenced blocks below is illustrative and
+simulated — not real KSSL output, and the profile identifiers in it are
+fictitious.</p>
+</blockquote>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ncss-tech/soilDB/" class="external-link">soilDB</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ncss-tech.github.io/aqp/" class="external-link">aqp</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># All KSSL pedons characterised in North Carolina</span></span>
 <span><span class="co"># returnMorphologicData = FALSE → lab data only (faster)</span></span>
-<span><span class="va">nc_spc</span> <span class="op">&lt;-</span> <span class="fu"><a href="http://ncss-tech.github.io/soilDB/reference/fetchKSSL.html" class="external-link">fetchKSSL</a></span><span class="op">(</span>state <span class="op">=</span> <span class="st">"NC"</span>, returnMorphologicData <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="va">nc_spc</span> <span class="op">&lt;-</span> <span class="fu">fetchKSSL</span><span class="op">(</span>state <span class="op">=</span> <span class="st">"NC"</span>, returnMorphologicData <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Pedons  :"</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Horizons:"</span>, <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/horizons.html" class="external-link">horizons</a></span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Horizons:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu">horizons</span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
 <pre><code>Pedons  : 487
 Horizons: 3 241</code></pre>
 <div class="section level3">
 <h3 id="horizon-table-structure">Horizon table structure<a class="anchor" aria-label="anchor" href="#horizon-table-structure"></a>
 </h3>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/horizons.html" class="external-link">horizons</a></span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu">horizons</span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Columns we will use</span></span>
 <span><span class="va">cols</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"pedon_key"</span>, <span class="st">"hzn_desgn"</span>, <span class="st">"hzn_top"</span>, <span class="st">"hzn_bot"</span>,</span>
@@ -294,17 +306,22 @@ Horizons: 3 241</code></pre>
 <span>          <span class="st">"w3cld"</span>,    <span class="co"># θ at 33 kPa  =  336.7 cm head  (pF 2.53)  ← field capacity</span></span>
 <span>          <span class="st">"w15l2"</span><span class="op">)</span>    <span class="co"># θ at 1500 kPa= 15300   cm head  (pF 4.18) ← wilting point</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">h</span><span class="op">[</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">cols</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">h</span><span class="op">)</span><span class="op">)</span><span class="op">]</span>, <span class="fl">6</span><span class="op">)</span></span></code></pre></div>
-<pre><code>  pedon_key hzn_desgn hzn_top hzn_bot  sand  silt  clay db_od   oc w6clod w3cld w15l2
-1  10NC001A        Ap       0      22  62.3  24.5  13.2  1.48 1.02   0.31  0.19  0.07
-2  10NC001A        Bt      22      54  40.1  22.7  37.2  1.55 0.34   0.42  0.29  0.15
-3  10NC001A        BC      54      95  43.8  23.1  33.1  1.57 0.18   0.39  0.26  0.13
-4  10NC001A         C      95     130  51.2  22.6  26.2  1.60 0.12     NA  0.22  0.10</code></pre>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">h</span><span class="op">[</span>, <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">cols</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">h</span><span class="op">)</span><span class="op">)</span><span class="op">]</span>, <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<p>Illustrative output — <strong>simulated, not a real KSSL
+record</strong>; <code>EXAMPLE-001</code> is a fictitious pedon:</p>
+<pre><code>    pedon_key hzn_desgn hzn_top hzn_bot  sand  silt  clay db_od   oc w6clod w3cld w15l2
+1 EXAMPLE-001        Ap       0      22  62.3  24.5  13.2  1.48 1.02   0.31  0.19  0.07
+2 EXAMPLE-001        Bt      22      54  40.1  22.7  37.2  1.55 0.34   0.42  0.29  0.15
+3 EXAMPLE-001        BC      54      95  43.8  23.1  33.1  1.57 0.18   0.39  0.26  0.13
+4 EXAMPLE-001         C      95     130  51.2  22.6  26.2  1.60 0.12     NA  0.22  0.10</code></pre>
 <p>Depending on the KSSL query and state, between 3 and 10
 water-retention columns may be returned. The <code>swrc_example</code>
-dataset — used in the modelling sections below — was assembled from a
-richer KSSL query and contains measurements at <strong>8 standard
-tensions</strong> (cm³ cm⁻³):</p>
+dataset — used in the modelling sections below — contains <strong>no
+KSSL records</strong>: it is a <strong>synthetic</strong> dataset
+generated by <code>data-raw/create_example_data.R</code> with the van
+Genuchten (1980) equation (see <code><a href="../reference/swrc_example.html">?swrc_example</a></code>). It is laid
+out to mirror a rich characterisation query, with measurements at
+<strong>8 standard tensions</strong> (cm³ cm⁻³):</p>
 <table class="table">
 <thead><tr class="header">
 <th align="left">Tension</th>
@@ -371,7 +388,7 @@ tensions</strong> (cm³ cm⁻³):</p>
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ncss-tech.github.io/aqp/" class="external-link">aqp</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">sub</span> <span class="op">&lt;-</span> <span class="va">nc_spc</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span>, <span class="fl">12</span><span class="op">)</span>, <span class="op">]</span></span>
-<span><span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/SoilProfileCollection-plotting-methods.html" class="external-link">plotSPC</a></span><span class="op">(</span><span class="va">sub</span>, color <span class="op">=</span> <span class="st">"clay"</span>,</span>
+<span><span class="fu">plotSPC</span><span class="op">(</span><span class="va">sub</span>, color <span class="op">=</span> <span class="st">"clay"</span>,</span>
 <span>        col.label <span class="op">=</span> <span class="st">"Clay (%)"</span>,</span>
 <span>        name <span class="op">=</span> <span class="st">"hzn_desgn"</span>,</span>
 <span>        cex.names <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span></span>
@@ -395,7 +412,7 @@ thickness reflects real genetic boundaries before depth standardisation.
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/obrl-soil/mpspline2" class="external-link">mpspline2</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/horizons.html" class="external-link">horizons</a></span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu">horizons</span><span class="op">(</span><span class="va">nc_spc</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html" class="external-link">rename</a></span><span class="op">(</span>PEDON_ID <span class="op">=</span> <span class="va">pedon_key</span>,</span>
 <span>         top      <span class="op">=</span> <span class="va">hzn_top</span>,</span>
 <span>         bot      <span class="op">=</span> <span class="va">hzn_bot</span>,</span>
@@ -422,7 +439,7 @@ assemble results.</p>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">value</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">dat</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
 <span>  <span class="co"># mpspline2 expects columns: id, top, bot, value</span></span>
 <span>  <span class="va">sp</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
@@ -453,17 +470,17 @@ assemble results.</p>
 <span>                     by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"PEDON_ID"</span>, <span class="st">"depth_top"</span>, <span class="st">"depth_bot"</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>depth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">depth_top</span>, <span class="st">"-"</span>, <span class="va">depth_bot</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Harmonised rows:"</span>, <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">harmonised</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Harmonised rows:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">harmonised</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span></code></pre></div>
 <pre><code>Harmonised rows: 2 435</code></pre>
 </div>
 <div class="section level3">
 <h3 id="compare-raw-vs--splined-one-profile">Compare raw vs. splined: one profile<a class="anchor" aria-label="anchor" href="#compare-raw-vs--splined-one-profile"></a>
 </h3>
-<p>The chunk below uses simulated horizon data for pedon
-<code>10NC001A</code> to illustrate the harmonisation result — the
+<p>The chunk below uses simulated horizon data for the fictitious pedon
+<code>EXAMPLE-002</code> to illustrate the harmonisation result — the
 actual KSSL data require the download step above.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">pid</span>   <span class="op">&lt;-</span> <span class="st">"10NC001A"</span></span>
+<code class="sourceCode R"><span><span class="va">pid</span>   <span class="op">&lt;-</span> <span class="st">"EXAMPLE-002"</span></span>
 <span><span class="va">std_d</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">5</span>, <span class="fl">15</span>, <span class="fl">30</span>, <span class="fl">60</span>, <span class="fl">100</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Simulated raw horizons (realistic NC Ultisol — clay increases with depth)</span></span>
@@ -501,10 +518,11 @@ actual KSSL data require the download step above.</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggtheme.html" class="external-link">theme_minimal</a></span><span class="op">(</span>base_size <span class="op">=</span> <span class="fl">13</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/theme.html" class="external-link">theme</a></span><span class="op">(</span>plot.subtitle <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>colour <span class="op">=</span> <span class="st">"grey40"</span>, size <span class="op">=</span> <span class="fl">11</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="figure" style="text-align: center">
-<img src="pedometric-workflow_files/figure-html/compare-plot-1.png" class="r-plt" alt="Raw horizon values (brown rectangles and segments) vs. mass-preserving spline estimates at the five standard depth midpoints (blue circles) for one NC pedon. Dashed lines mark the standard depth boundaries." width="528"><p class="caption">
+<img src="pedometric-workflow_files/figure-html/compare-plot-1.png" class="r-plt" alt="Raw horizon values (brown rectangles and segments) vs. mass-preserving spline estimates at the five standard depth midpoints (blue circles) for one simulated NC-like pedon. Dashed lines mark the standard depth boundaries." width="528"><p class="caption">
 Raw horizon values (brown rectangles and segments) vs. mass-preserving
 spline estimates at the five standard depth midpoints (blue circles) for
-one NC pedon. Dashed lines mark the standard depth boundaries.
+one simulated NC-like pedon. Dashed lines mark the standard depth
+boundaries.
 </p>
 </div>
 <hr>
@@ -516,9 +534,11 @@ one NC pedon. Dashed lines mark the standard depth boundaries.
 <blockquote>
 <p>The following plots use the
 <strong><code>swrc_example</code></strong> dataset bundled with
-<code>soilFlux</code> — it has the same structure as the harmonised KSSL
-output (5 standard depths, 8 matric-head points, texture + BD + SOC) and
-requires no internet connection or TensorFlow.</p>
+<code>soilFlux</code> — a <strong>synthetic</strong> dataset (see
+<code><a href="../reference/swrc_example.html">?swrc_example</a></code>) that shares the structure of the harmonised
+KSSL output (5 standard depths, 8 matric-head points, texture + BD +
+SOC) without containing any KSSL record, and requires no internet
+connection or TensorFlow.</p>
 </blockquote>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="st">"swrc_example"</span><span class="op">)</span></span>
@@ -690,7 +710,7 @@ depth × matric-head point)</strong> — i.e. long format.</p>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="op">-</span><span class="va">tension_col</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">water_content</span><span class="op">)</span>, <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">clay</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Long-format rows:"</span>, <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">retention_long</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Long-format rows:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">retention_long</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co"># Long-format rows: 6 893</span></span></code></pre></div>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">swrc_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/prepare_swrc_data.html">prepare_swrc_data</a></span><span class="op">(</span></span>
@@ -706,7 +726,7 @@ depth × matric-head point)</strong> — i.e. long format.</p>
 <span><span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html" class="external-link">glimpse</a></span><span class="op">(</span><span class="va">swrc_df</span><span class="op">)</span></span></code></pre></div>
 <pre><code>Rows: 6,893
 Columns: 16
-$ PEDON_ID     &lt;chr&gt; "10NC001A", "10NC001A", ...
+$ PEDON_ID     &lt;chr&gt; "EXAMPLE-001", "EXAMPLE-001", ...
 $ depth        &lt;chr&gt; "0-5", "0-5", ...
 $ Depth_num    &lt;dbl&gt; 2.5, 2.5, ...
 $ Depth_label  &lt;chr&gt; "0-5 cm", "0-5 cm", ...
@@ -739,7 +759,7 @@ leakage across depths.</p>
 <span><span class="va">swrc_df</span> <span class="op">&lt;-</span> <span class="va">swrc_df</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">theta_n</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">2025</span><span class="op">)</span></span>
-<span><span class="va">ids</span>     <span class="op">&lt;-</span> <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">swrc_df</span><span class="op">$</span><span class="va">PEDON_ID</span><span class="op">)</span></span>
+<span><span class="va">ids</span>     <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">swrc_df</span><span class="op">$</span><span class="va">PEDON_ID</span><span class="op">)</span></span>
 <span><span class="va">tr_ids</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="va">ids</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="fl">0.70</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ids</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">val_ids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">ids</span>, <span class="va">tr_ids</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor</a></span><span class="op">(</span><span class="fl">0.15</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ids</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">te_ids</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://generics.r-lib.org/reference/setops.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">ids</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">tr_ids</span>, <span class="va">val_ids</span><span class="op">)</span><span class="op">)</span></span>
@@ -927,7 +947,7 @@ function</strong>, so we can extract θ at <em>any</em> matric potential
 <span><span class="va">profile_df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  depth_mid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">pedon_df</span><span class="op">$</span><span class="va">Depth_num</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  theta     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fc_pred</span>, <span class="va">wp_pred</span><span class="op">)</span>,</span>
-<span>  variable  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"FC (~pF 2.5)"</span>, <span class="st">"WP (~pF 4.2)"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">pedon_df</span><span class="op">)</span><span class="op">)</span></span>
+<span>  variable  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"FC (~pF 2.5)"</span>, <span class="st">"WP (~pF 4.2)"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">pedon_df</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span> <span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_wider.html" class="external-link">pivot_wider</a></span><span class="op">(</span>names_from <span class="op">=</span> <span class="va">variable</span>, values_from <span class="op">=</span> <span class="va">theta</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">profile_df</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">depth_mid</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -992,7 +1012,7 @@ you need finer interpolation.</p>
 <span><span class="co"># ── 3b. Export to Excel (one sheet per texture class) ─────────────────────</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"openxlsx"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">wb</span> <span class="op">&lt;-</span> <span class="fu">openxlsx</span><span class="fu">::</span><span class="fu">createWorkbook</span><span class="op">(</span><span class="op">)</span></span>
-<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">tex</span> <span class="kw">in</span> <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">dense_all</span><span class="op">$</span><span class="va">Texture</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">for</span> <span class="op">(</span><span class="va">tex</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">dense_all</span><span class="op">$</span><span class="va">Texture</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu">openxlsx</span><span class="fu">::</span><span class="fu">addWorksheet</span><span class="op">(</span><span class="va">wb</span>, sheetName <span class="op">=</span> <span class="va">tex</span><span class="op">)</span></span>
 <span>    <span class="fu">openxlsx</span><span class="fu">::</span><span class="fu">writeData</span><span class="op">(</span><span class="va">wb</span>, sheet <span class="op">=</span> <span class="va">tex</span>,</span>
 <span>                        x <span class="op">=</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">dense_all</span>, <span class="va">Texture</span> <span class="op">==</span> <span class="va">tex</span><span class="op">)</span><span class="op">)</span></span>
@@ -1008,7 +1028,7 @@ you need finer interpolation.</p>
 <span>                        newdata <span class="op">=</span> <span class="va">test_unique</span> <span class="op">|&gt;</span></span>
 <span>                          <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/uncount.html" class="external-link">uncount</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">pf_breaks</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>                          <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
-<span>                            pF          <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">pf_breaks</span>, <span class="fu"><a href="https://ncss-tech.github.io/aqp/reference/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">test_unique</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                            pF          <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">pf_breaks</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">test_unique</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                            matric_head <span class="op">=</span> <span class="fu">soilFlux</span><span class="fu">::</span><span class="fu"><a href="../reference/head_from_pf.html">head_from_pf</a></span><span class="op">(</span><span class="va">pF</span><span class="op">)</span></span>
 <span>                          <span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/bind_cols.html" class="external-link">bind_cols</a></span><span class="op">(</span></span>
@@ -1108,7 +1128,7 @@ interpolate precisely at arbitrary matric potentials.</p>
 <tr class="even">
 <td>Inspect horizon table</td>
 <td>
-<code><a href="https://ncss-tech.github.io/aqp/reference/horizons.html" class="external-link">aqp::horizons()</a></code> + <code><a href="https://ncss-tech.github.io/aqp/reference/SoilProfileCollection-plotting-methods.html" class="external-link">plotSPC()</a></code>
+<code>aqp::horizons()</code> + <code>plotSPC()</code>
 </td>
 </tr>
 <tr class="odd">
@@ -1178,7 +1198,7 @@ Hydrology</em>. <a href="https://doi.org/10.1029/2024WR038149" class="external-l
 global grid of soil properties. <em>Advances in Agronomy</em>, 125,
 93–134. <a href="https://doi.org/10.1016/B978-0-12-800137-0.00003-0" class="external-link uri">https://doi.org/10.1016/B978-0-12-800137-0.00003-0</a></p>
 <p>Soil Survey Staff, NRCS, USDA. <em>KSSL Characterization
-Database</em>. Accessed via <code><a href="http://ncss-tech.github.io/soilDB/reference/fetchKSSL.html" class="external-link">soilDB::fetchKSSL()</a></code>.</p>
+Database</em>. Accessed via <code>soilDB::fetchKSSL()</code>.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>
@@ -1191,7 +1211,7 @@ Database</em>. Accessed via <code><a href="http://ncss-tech.github.io/soilDB/ref
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer>

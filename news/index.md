@@ -2,6 +2,8 @@
 
 ## soilFlux 0.1.5
 
+CRAN release: 2026-03-26
+
 ### Bug fixes (CRAN reviewer requests)
 
 - **DESCRIPTION**: removed single quotes around acronyms (`CNN1D-PINN`,
