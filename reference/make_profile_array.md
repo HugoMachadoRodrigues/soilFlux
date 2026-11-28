@@ -55,3 +55,20 @@ Named list:
 - `p`:
 
   Number of covariates.
+
+## Examples
+
+``` r
+df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+sc <- fit_minmax(df, x)
+# one row per horizon, de-duplicated: the covariates do not vary with pF
+prof <- df[!duplicated(df[, c("PEDON_ID", "Depth_num")]), ]
+a <- make_profile_array(prof, x, sc, K = 16L)
+a$Np          # profiles
+#> [1] 600
+a$p           # covariates
+#> [1] 5
+dim(a$Xseq)   # [Np, K, p + 1]
+#> [1] 600  16   6
+```

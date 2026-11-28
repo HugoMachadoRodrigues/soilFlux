@@ -11,7 +11,6 @@ fitted object for prediction and evaluation.
 fit_swrc(
   train_df,
   x_inputs,
-  monotone = TRUE,
   val_df = NULL,
   hidden = c(128L, 64L),
   dropout = 0.1,
@@ -20,6 +19,7 @@ fit_swrc(
   batch_size = 256L,
   patience = 5L,
   K = 64L,
+  monotone = TRUE,
   lambdas = norouzi_lambdas("norouzi"),
   S1 = 1500L,
   S2 = 500L,
@@ -52,13 +52,6 @@ fit_swrc(
 - x_inputs:
 
   Character vector of covariate column names.
-
-- monotone:
-
-  Logical. Passed to
-  [`build_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/build_swrc_model.md).
-  `TRUE` (default) uses the monotone integral head; `FALSE` fits the
-  same backbone with a free output, as an ablation control.
 
 - val_df:
 
@@ -93,6 +86,18 @@ fit_swrc(
 - K:
 
   Number of knot points (default `64L`).
+
+- monotone:
+
+  Logical scalar. Passed to
+  [`build_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/build_swrc_model.md).
+  `TRUE` (default) uses the monotone integral head, which guarantees
+  \\\partial \theta / \partial pF \le 0\\; `FALSE` fits the same
+  backbone with a free output head, as an ablation control. It is not a
+  modelling recommendation, and
+  [`predict_theta_s()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_theta_s.md)
+  refuses to run on a model fitted with `FALSE`, because \\\theta_s\\ is
+  then not identified.
 
 - lambdas:
 
@@ -142,11 +147,19 @@ fit_swrc(
 
 - w_wet:
 
-  Sample weight for wet observations (default `1.0`).
+  Per-observation sample weight for wet observations (default `1.0`).
+  Note that this is a *second* wet/dry weighting: it is applied to each
+  observation inside the data loss, which `lambdas` already weights by
+  term through `lambda_wet` and `lambda_dry`. Both split the data at the
+  same `wet_split_cm`, so the two multiply. Leaving these at `1.0` and
+  changing `lambdas` is the published behaviour; setting `w_dry = 10` on
+  top of `lambda_dry = 10` weights the dry end a hundredfold, not
+  tenfold.
 
 - w_dry:
 
-  Sample weight for dry observations (default `1.0`).
+  Per-observation sample weight for dry observations (default `1.0`).
+  See `w_wet`.
 
 - pf_left:
 
@@ -231,10 +244,25 @@ An S3 object of class `swrc_fit`, a named list containing:
 ``` r
 if (FALSE) { # \dontrun{
 if (reticulate::py_module_available("tensorflow")) {
-  df  <- prepare_swrc_data(swrc_example, depth_col = "depth")
-  fit <- fit_swrc(df,
-                  x_inputs = c("clay", "silt", "bd_gcm3", "soc", "Depth_num"),
-                  epochs = 2L, verbose = FALSE)
+  df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+  x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+
+  # Published configuration: monotone head, inequality S3.
+  fit <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE)
+  fit
+
+  # S3 as an equality instead. The published inequality is satisfied by
+  # any non-positive value, so under a decreasing curve it drives the
+  # whole dry end below zero and collides with S2; the equality pins
+  # theta(pF 7.6) at zero and removes that conflict.
+  eq <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE,
+                 s3_form = "equality")
+
+  # Ablation control: same backbone, free output head. Use it to measure
+  # what the monotone architecture contributes; it is not a modelling
+  # recommendation, and theta_s is not identified in such a fit.
+  free <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE,
+                   monotone = FALSE)
 }
 } # }
 ```

@@ -24,7 +24,13 @@ load_swrc_model(dir = "./models/swrc", name = "swrc_model")
 
 ## Value
 
-A `swrc_fit` object (without `history` or `param_model`).
+A `swrc_fit` object carrying every field
+[`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)
+returns except `history`, which is not persisted. `param_model` is
+rebuilt, but on a model saved with `monotone = FALSE` its `theta_s`
+output was never trained, which is why
+[`predict_theta_s()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_theta_s.md)
+refuses such a model.
 
 ## Examples
 

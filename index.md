@@ -224,10 +224,10 @@ fenced block.
 
 Real soil characterisation data must be obtained by the user at runtime
 through the official upstream tooling — for KSSL/NCSS that is
-`soilDB::fetchKSSL()`. `soilDB`, `aqp` and `mpspline2` are declared
-under `Suggests`, and every chunk that touches the network is
-`eval = FALSE`, so nothing is downloaded at build, check, or install
-time.
+[`soilDB::fetchKSSL()`](http://ncss-tech.github.io/soilDB/reference/fetchKSSL.md).
+`soilDB`, `aqp` and `mpspline2` are declared under `Suggests`, and every
+chunk that touches the network is `eval = FALSE`, so nothing is
+downloaded at build, check, or install time.
 
 ------------------------------------------------------------------------
 

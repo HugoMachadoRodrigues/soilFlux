@@ -181,11 +181,12 @@ target depth boundaries.
 > shipped with the package — `swrc_example` — is synthetic (see
 > [`?swrc_example`](https://hugomachadorodrigues.github.io/soilFlux/reference/swrc_example.md)).
 > Every KSSL record used in this article must be downloaded by *you* at
-> runtime through the official `soilDB::fetchKSSL()`; the download
-> chunks are `eval = FALSE` and never run at build or check time. The
-> console output reproduced in fenced blocks below is illustrative and
-> simulated — not real KSSL output, and the profile identifiers in it
-> are fictitious.
+> runtime through the official
+> [`soilDB::fetchKSSL()`](http://ncss-tech.github.io/soilDB/reference/fetchKSSL.md);
+> the download chunks are `eval = FALSE` and never run at build or check
+> time. The console output reproduced in fenced blocks below is
+> illustrative and simulated — not real KSSL output, and the profile
+> identifiers in it are fictitious.
 
 ``` r
 
@@ -1003,7 +1004,7 @@ pred2 <- predict_swrc(fit2, test_df)
 | Step | Tool |
 |----|----|
 | Download KSSL pedons | `soilDB::fetchKSSL(state = "NC")` |
-| Inspect horizon table | `aqp::horizons()` + `plotSPC()` |
+| Inspect horizon table | [`aqp::horizons()`](https://ncss-tech.github.io/aqp/reference/horizons.html) + [`plotSPC()`](https://ncss-tech.github.io/aqp/reference/SoilProfileCollection-plotting-methods.html) |
 | **Mass-preserving spline harmonisation** | [`mpspline2::mpspline()`](https://rdrr.io/pkg/mpspline2/man/mpspline.html) |
 | Pivot retention to long | [`tidyr::pivot_longer()`](https://tidyr.tidyverse.org/reference/pivot_longer.html) |
 | Prepare for model | [`soilFlux::prepare_swrc_data()`](https://hugomachadorodrigues.github.io/soilFlux/reference/prepare_swrc_data.md) |
@@ -1034,4 +1035,5 @@ global grid of soil properties. *Advances in Agronomy*, 125, 93–134.
 <https://doi.org/10.1016/B978-0-12-800137-0.00003-0>
 
 Soil Survey Staff, NRCS, USDA. *KSSL Characterization Database*.
-Accessed via `soilDB::fetchKSSL()`.
+Accessed via
+[`soilDB::fetchKSSL()`](http://ncss-tech.github.io/soilDB/reference/fetchKSSL.md).

@@ -1,5 +1,91 @@
 # Changelog
 
+## soilFlux 0.1.7
+
+A correctness release. No fitting behaviour changes: every result
+produced with 0.1.6 reproduces under 0.1.7, because the only functional
+changes reject input that 0.1.6 accepted and then mishandled.
+
+### Breaking change (restores the pre-0.1.6 signature)
+
+- **[`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)
+  argument order.** 0.1.6 inserted `monotone` as the third parameter,
+  ahead of `val_df`. A positional call `fit_swrc(train, x, valid)` that
+  was correct in every earlier version therefore passed the validation
+  frame into the architecture switch. In most cases that failed with an
+  opaque “the condition has length \> 1” from deep inside
+  [`build_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/build_swrc_model.md);
+  for a single-row, single-column `val_df` it silently selected the
+  **free** output head and trained a non-monotone model while reporting
+  a monotone one. `monotone` now sits after `K`, so positions 1-11 are
+  identical to 0.1.5 and earlier. Calls that named their arguments –
+  including every script used for the accompanying article – are
+  unaffected.
+
+### Bug fixes
+
+- **`monotone` is now validated** in
+  [`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)
+  and
+  [`build_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/build_swrc_model.md):
+  it must be a non-missing logical scalar. This matters beyond a clearer
+  error, because
+  [`predict_theta_s()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_theta_s.md),
+  [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) read it back with
+  [`isFALSE()`](https://rdrr.io/r/base/Logic.html), which is `FALSE` for
+  any non-logical value. An unvalidated `monotone` made those three
+  guards silently wrong: a free-head model could be reported as monotone
+  and
+  [`predict_theta_s()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_theta_s.md)
+  would return values from a `theta_s` layer that never received a
+  gradient.
+
+- [`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)
+  also validates `train_df`, `x_inputs` and `val_df`, and now does all
+  of its argument checking *before* initialising Python, so a bad call
+  is rejected with a useful message where TensorFlow is absent.
+
+- **[`make_obs_matrices()`](https://hugomachadorodrigues.github.io/soilFlux/reference/make_obs_matrices.md),
+  [`make_profile_array()`](https://hugomachadorodrigues.github.io/soilFlux/reference/make_profile_array.md)
+  and
+  [`residual_to_tensors()`](https://hugomachadorodrigues.github.io/soilFlux/reference/residual_to_tensors.md)**
+  now require `length(knot_grid) == K`. The default `knot_grid` tracks
+  `K`, so the two only disagree when both are supplied; that mismatch
+  previously recycled the knot column into a `K`-row slice without
+  complaint.
+
+### Documentation
+
+- [`predict_swrc_dense()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_swrc_dense.md)’s
+  `pf_range` was documented as defaulting to `c(-2, 7.6)`. It defaults
+  to `NULL`, which inherits the range the model was fitted over – the
+  same thing only when the fit used the default boundaries.
+
+- [`load_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/load_swrc_model.md)’s
+  return value was documented as excluding `param_model`, which it does
+  reconstruct.
+
+- [`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)’s
+  `w_wet` and `w_dry` now state that they are a *second* wet/dry
+  weighting, multiplying with `lambda_wet` and `lambda_dry` over the
+  same `wet_split_cm` split: `w_dry = 10` on top of `lambda_dry = 10`
+  weights the dry end a hundredfold.
+
+- Every exported function now has an example (eight had none). The
+  [`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)
+  example additionally exercises `s3_form = "equality"` and
+  `monotone = FALSE`, the two options 0.1.6 introduced, and
+  [`compute_physics_loss()`](https://hugomachadorodrigues.github.io/soilFlux/reference/compute_physics_loss.md)
+  gained an example contrasting the two S3 forms.
+
+### Testing
+
+- New `test-arg-contracts.R` locks the public signature of
+  [`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)
+  – including `val_df` in third position – and covers every validation
+  added here. It needs no TensorFlow.
+
 ## soilFlux 0.1.6
 
 ### New features

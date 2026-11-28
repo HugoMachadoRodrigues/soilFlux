@@ -88,3 +88,16 @@ A named list:
 - `w`:
 
   Numeric vector of sample weights.
+
+## Examples
+
+``` r
+df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+sc <- fit_minmax(df, x)
+m  <- make_obs_matrices(df, x, sc, K = 16L)
+dim(m$Xseq)   # [N, K, p + 1]
+#> [1] 4800   16    6
+range(m$pf)   # normalised to [0, 1]
+#> [1] 0.2083333 0.9375000
+```

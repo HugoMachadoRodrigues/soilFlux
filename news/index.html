@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,9 +35,35 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/v0.1.6/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.7" id="soilflux-017">soilFlux 0.1.7<a class="anchor" aria-label="anchor" href="#soilflux-017"></a></h2>
+<p>A correctness release. No fitting behaviour changes: every result produced with 0.1.6 reproduces under 0.1.7, because the only functional changes reject input that 0.1.6 accepted and then mishandled.</p>
+<div class="section level3">
+<h3 id="breaking-change-restores-the-pre-signature-0-1-7">Breaking change (restores the pre-0.1.6 signature)<a class="anchor" aria-label="anchor" href="#breaking-change-restores-the-pre-signature-0-1-7"></a></h3>
+<ul><li>
+<strong><code><a href="../reference/fit_swrc.html">fit_swrc()</a></code> argument order.</strong> 0.1.6 inserted <code>monotone</code> as the third parameter, ahead of <code>val_df</code>. A positional call <code>fit_swrc(train, x, valid)</code> that was correct in every earlier version therefore passed the validation frame into the architecture switch. In most cases that failed with an opaque “the condition has length &gt; 1” from deep inside <code><a href="../reference/build_swrc_model.html">build_swrc_model()</a></code>; for a single-row, single-column <code>val_df</code> it silently selected the <strong>free</strong> output head and trained a non-monotone model while reporting a monotone one. <code>monotone</code> now sits after <code>K</code>, so positions 1-11 are identical to 0.1.5 and earlier. Calls that named their arguments – including every script used for the accompanying article – are unaffected.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-1-7">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-1-7"></a></h3>
+<ul><li><p><strong><code>monotone</code> is now validated</strong> in <code><a href="../reference/fit_swrc.html">fit_swrc()</a></code> and <code><a href="../reference/build_swrc_model.html">build_swrc_model()</a></code>: it must be a non-missing logical scalar. This matters beyond a clearer error, because <code><a href="../reference/predict_theta_s.html">predict_theta_s()</a></code>, <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> read it back with <code><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isFALSE()</a></code>, which is <code>FALSE</code> for any non-logical value. An unvalidated <code>monotone</code> made those three guards silently wrong: a free-head model could be reported as monotone and <code><a href="../reference/predict_theta_s.html">predict_theta_s()</a></code> would return values from a <code>theta_s</code> layer that never received a gradient.</p></li>
+<li><p><code><a href="../reference/fit_swrc.html">fit_swrc()</a></code> also validates <code>train_df</code>, <code>x_inputs</code> and <code>val_df</code>, and now does all of its argument checking <em>before</em> initialising Python, so a bad call is rejected with a useful message where TensorFlow is absent.</p></li>
+<li><p><strong><code><a href="../reference/make_obs_matrices.html">make_obs_matrices()</a></code>, <code><a href="../reference/make_profile_array.html">make_profile_array()</a></code> and <code><a href="../reference/residual_to_tensors.html">residual_to_tensors()</a></code></strong> now require <code>length(knot_grid) == K</code>. The default <code>knot_grid</code> tracks <code>K</code>, so the two only disagree when both are supplied; that mismatch previously recycled the knot column into a <code>K</code>-row slice without complaint.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-0-1-7">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-1-7"></a></h3>
+<ul><li><p><code><a href="../reference/predict_swrc_dense.html">predict_swrc_dense()</a></code>’s <code>pf_range</code> was documented as defaulting to <code>c(-2, 7.6)</code>. It defaults to <code>NULL</code>, which inherits the range the model was fitted over – the same thing only when the fit used the default boundaries.</p></li>
+<li><p><code><a href="../reference/load_swrc_model.html">load_swrc_model()</a></code>’s return value was documented as excluding <code>param_model</code>, which it does reconstruct.</p></li>
+<li><p><code><a href="../reference/fit_swrc.html">fit_swrc()</a></code>’s <code>w_wet</code> and <code>w_dry</code> now state that they are a <em>second</em> wet/dry weighting, multiplying with <code>lambda_wet</code> and <code>lambda_dry</code> over the same <code>wet_split_cm</code> split: <code>w_dry = 10</code> on top of <code>lambda_dry = 10</code> weights the dry end a hundredfold.</p></li>
+<li><p>Every exported function now has an example (eight had none). The <code><a href="../reference/fit_swrc.html">fit_swrc()</a></code> example additionally exercises <code>s3_form = "equality"</code> and <code>monotone = FALSE</code>, the two options 0.1.6 introduced, and <code><a href="../reference/compute_physics_loss.html">compute_physics_loss()</a></code> gained an example contrasting the two S3 forms.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="testing-0-1-7">Testing<a class="anchor" aria-label="anchor" href="#testing-0-1-7"></a></h3>
+<ul><li>New <code>test-arg-contracts.R</code> locks the public signature of <code><a href="../reference/fit_swrc.html">fit_swrc()</a></code> – including <code>val_df</code> in third position – and covers every validation added here. It needs no TensorFlow.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.6" id="soilflux-016">soilFlux 0.1.6<a class="anchor" aria-label="anchor" href="#soilflux-016"></a></h2>
 <div class="section level3">

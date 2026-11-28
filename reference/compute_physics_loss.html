@@ -43,7 +43,7 @@ near zero in the saturated plateau \(pF \in [-2, -0.3]\).
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,7 +71,7 @@ near zero in the saturated plateau \(pF \in [-2, -0.3]\).
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Compute the physics-informed residual loss (Norouzi et al. 2025)</h1>
-      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/v0.1.6/R/physics.R" class="external-link"><code>R/physics.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/R/physics.R" class="external-link"><code>R/physics.R</code></a></small>
       <div class="d-none name"><code>compute_physics_loss.Rd</code></div>
     </div>
 
@@ -178,6 +178,29 @@ from the null one – only the data term does.</p></dd>
 <code>L_phys</code>, <code>L_lin</code>, <code>L_pos</code>, <code>L_neg</code>, <code>L_sat</code>.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu">reticulate</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/reticulate/reference/py_module_available.html" class="external-link">py_module_available</a></span><span class="op">(</span><span class="st">"tensorflow"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="prepare_swrc_data.html">prepare_swrc_data</a></span><span class="op">(</span><span class="va">swrc_example</span>, depth_col <span class="op">=</span> <span class="st">"depth"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">x</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clay"</span>, <span class="st">"silt"</span>, <span class="st">"bd_gcm3"</span>, <span class="st">"soc"</span>, <span class="st">"Depth_num"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="fit_minmax.html">fit_minmax</a></span><span class="op">(</span><span class="va">df</span>, <span class="va">x</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">rs</span> <span class="op">&lt;-</span> <span class="fu"><a href="build_residual_sets.html">build_residual_sets</a></span><span class="op">(</span><span class="va">df</span><span class="op">[</span>, <span class="va">x</span><span class="op">]</span>, <span class="va">x</span>, S1 <span class="op">=</span> <span class="fl">20L</span>, S2 <span class="op">=</span> <span class="fl">20L</span>,</span></span>
+<span class="r-in"><span>                            S3 <span class="op">=</span> <span class="fl">20L</span>, S4 <span class="op">=</span> <span class="fl">20L</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">rt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">rs</span>, <span class="va">residual_to_tensors</span>, scaler <span class="op">=</span> <span class="va">sc</span>, K <span class="op">=</span> <span class="fl">16L</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">mod</span> <span class="op">&lt;-</span> <span class="fu"><a href="build_swrc_model.html">build_swrc_model</a></span><span class="op">(</span>n_covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, K <span class="op">=</span> <span class="fl">16L</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>  <span class="co"># The published inequality leaves S3 at zero cost for any negative</span></span></span>
+<span class="r-in"><span>  <span class="co"># theta(pF 7.6); the equality penalises the distance from zero in</span></span></span>
+<span class="r-in"><span>  <span class="co"># either direction. L_neg differs between the two for the same weights.</span></span></span>
+<span class="r-in"><span>  <span class="va">ineq</span> <span class="op">&lt;-</span> <span class="fu">compute_physics_loss</span><span class="op">(</span><span class="va">mod</span><span class="op">$</span><span class="va">theta_model</span>, <span class="va">rt</span>, s3_form <span class="op">=</span> <span class="st">"inequality"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">eqty</span> <span class="op">&lt;-</span> <span class="fu">compute_physics_loss</span><span class="op">(</span><span class="va">mod</span><span class="op">$</span><span class="va">theta_model</span>, <span class="va">rt</span>, s3_form <span class="op">=</span> <span class="st">"equality"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>inequality <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">ineq</span><span class="op">$</span><span class="va">L_neg</span><span class="op">)</span>, equality <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">eqty</span><span class="op">$</span><span class="va">L_neg</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-in"><span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

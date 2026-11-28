@@ -32,8 +32,10 @@ predict_swrc_dense(
 
 - pf_range:
 
-  Numeric vector of length 2: min and max pF values for the output grid
-  (default `c(-2, 7.6)`).
+  Numeric vector of length 2: min and max pF values for the output grid.
+  The default `NULL` inherits the range the model was fitted over,
+  `c(object$pf_left, object$pf_right)`, which is `c(-2, 7.6)` only when
+  the fit used the default boundaries.
 
 - id_cols:
 

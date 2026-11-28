@@ -11,7 +11,7 @@ the pf tensor (shape [N, 1]) needed by the CNN1D model."><meta property="og:imag
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ the pf tensor (shape [N, 1]) needed by the CNN1D model."><meta property="og:imag
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Convert residual point sets to TensorFlow tensors</h1>
-      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/v0.1.6/R/physics.R" class="external-link"><code>R/physics.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/R/physics.R" class="external-link"><code>R/physics.R</code></a></small>
       <div class="d-none name"><code>residual_to_tensors.Rd</code></div>
     </div>
 
@@ -101,6 +101,22 @@ the <code>pf</code> tensor (shape <code>[N, 1]</code>) needed by the CNN1D model
 
 </dl></div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu">reticulate</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/reticulate/reference/py_module_available.html" class="external-link">py_module_available</a></span><span class="op">(</span><span class="st">"tensorflow"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="prepare_swrc_data.html">prepare_swrc_data</a></span><span class="op">(</span><span class="va">swrc_example</span>, depth_col <span class="op">=</span> <span class="st">"depth"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">x</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clay"</span>, <span class="st">"silt"</span>, <span class="st">"bd_gcm3"</span>, <span class="st">"soc"</span>, <span class="st">"Depth_num"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="fit_minmax.html">fit_minmax</a></span><span class="op">(</span><span class="va">df</span>, <span class="va">x</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">rs</span> <span class="op">&lt;-</span> <span class="fu"><a href="build_residual_sets.html">build_residual_sets</a></span><span class="op">(</span><span class="va">df</span><span class="op">[</span>, <span class="va">x</span><span class="op">]</span>, <span class="va">x</span>, S1 <span class="op">=</span> <span class="fl">10L</span>, S2 <span class="op">=</span> <span class="fl">10L</span>,</span></span>
+<span class="r-in"><span>                            S3 <span class="op">=</span> <span class="fl">10L</span>, S4 <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">tn</span> <span class="op">&lt;-</span> <span class="fu">residual_to_tensors</span><span class="op">(</span><span class="va">rs</span><span class="op">$</span><span class="va">set2</span>, <span class="va">sc</span>, K <span class="op">=</span> <span class="fl">16L</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">tn</span><span class="op">$</span><span class="va">Xseq</span><span class="op">$</span><span class="va">shape</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-in"><span></span></span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

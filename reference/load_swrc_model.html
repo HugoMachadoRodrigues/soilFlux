@@ -11,7 +11,7 @@ predict_swrc(), predict_swrc_dense(), etc."><meta property="og:image" content="h
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ predict_swrc(), predict_swrc_dense(), etc."><meta property="og:image" content="h
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Load a previously saved SWRC model from disk</h1>
-      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/v0.1.6/R/io.R" class="external-link"><code>R/io.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/R/io.R" class="external-link"><code>R/io.R</code></a></small>
       <div class="d-none name"><code>load_swrc_model.Rd</code></div>
     </div>
 
@@ -69,7 +69,10 @@ and returns a <code>swrc_fit</code>-compatible list that can be passed to
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>swrc_fit</code> object (without <code>history</code> or <code>param_model</code>).</p>
+    <p>A <code>swrc_fit</code> object carrying every field <code><a href="fit_swrc.html">fit_swrc()</a></code> returns
+except <code>history</code>, which is not persisted. <code>param_model</code> is rebuilt, but
+on a model saved with <code>monotone = FALSE</code> its <code>theta_s</code> output was never
+trained, which is why <code><a href="predict_theta_s.html">predict_theta_s()</a></code> refuses such a model.</p>
     </div>
 
     <div class="section level2">
