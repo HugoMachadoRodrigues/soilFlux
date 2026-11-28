@@ -12,17 +12,17 @@ Source:
 
 Rodrigues H (2026). *soilFlux: Physics-Informed Neural Networks for Soil
 Water Retention Curves*.
-[doi:10.5281/zenodo.18990856](https://doi.org/10.5281/zenodo.18990856).
-R package version 0.1.1,
+[doi:10.5281/zenodo.18990855](https://doi.org/10.5281/zenodo.18990855).
+R package version 0.1.6,
 <https://github.com/HugoMachadoRodrigues/soilFlux>.
 
     @Manual{,
       title = {soilFlux: Physics-Informed Neural Networks for Soil Water Retention Curves},
       author = {Hugo Rodrigues},
       year = {2026},
-      note = {R package version 0.1.1},
+      note = {R package version 0.1.6},
       url = {https://github.com/HugoMachadoRodrigues/soilFlux},
-      doi = {10.5281/zenodo.18990856},
+      doi = {10.5281/zenodo.18990855},
     }
 
 Norouzi A, Feyereisen G, Papanicolaou A, Wilson C (2025).

@@ -13,7 +13,8 @@ Evaluates four physics constraints against the current model weights:
 
 - S3 (L_neg):
 
-  \\\theta(pF = 7.6) \leq 0\\ (non-positivity).
+  \\\theta(pF = 7.6) \leq 0\\ (non-positivity), or \\\theta(pF = 7.6) =
+  0\\ when `s3_form = "equality"`.
 
 - S4 (L_sat):
 
@@ -30,6 +31,7 @@ compute_physics_loss(
   lambda4 = 1000,
   lambda5 = 1000,
   lambda6 = 1,
+  s3_form = c("inequality", "equality"),
   pf_left = -2,
   pf_right = 7.6,
   training = TRUE
@@ -63,6 +65,28 @@ compute_physics_loss(
 - lambda6:
 
   Weight for S4 saturation loss (default 1.0).
+
+- s3_form:
+
+  Form of the S3 dry-end residual. `"inequality"` (default) reproduces
+  Norouzi et al. (2025) exactly: only \\\theta(pF_1) \> 0\\ is
+  penalised, through \\\mathrm{mean}\\\mathrm{relu}(\theta)\\.
+  `"equality"` penalises \\\mathrm{mean}\\\|\theta\|\\ instead, pinning
+  \\\theta(pF_1)\\ at zero from both sides.
+
+  The published inequality is satisfied by any non-positive value, and
+  under a monotone decreasing curve it therefore pushes the whole dry
+  end below zero, which in turn forces \\\theta(pF_0)\\ negative and
+  puts S3 in direct conflict with S2. Since the physical statement is
+  that water content at oven dryness *is* zero, not that it is at most
+  zero, the equality form expresses the intended constraint without that
+  conflict.
+
+  It does NOT remove the degenerate optimum \\\theta \equiv 0\\: the
+  null curve satisfies all four residuals exactly under either form,
+  since its first and second derivatives vanish and \\\|\theta\| = 0\\
+  everywhere. Nothing in the residual set distinguishes the correct
+  curve from the null one – only the data term does.
 
 - pf_left:
 

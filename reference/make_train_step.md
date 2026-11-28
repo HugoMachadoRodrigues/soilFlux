@@ -16,6 +16,7 @@ make_train_step(
   lambda4 = 1000,
   lambda5 = 1000,
   lambda6 = 1,
+  s3_form = c("inequality", "equality"),
   res_tensors,
   pf_left = -2,
   pf_right = 7.6
@@ -60,6 +61,12 @@ make_train_step(
 - lambda6:
 
   S4 saturation weight (default `1.0`).
+
+- s3_form:
+
+  Form of the S3 dry-end residual, `"inequality"` (default, as
+  published) or `"equality"`; see
+  [`compute_physics_loss()`](https://hugomachadorodrigues.github.io/soilFlux/reference/compute_physics_loss.md).
 
 - res_tensors:
 

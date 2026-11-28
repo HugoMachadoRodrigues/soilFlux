@@ -11,6 +11,7 @@ fitted object for prediction and evaluation.
 fit_swrc(
   train_df,
   x_inputs,
+  monotone = TRUE,
   val_df = NULL,
   hidden = c(128L, 64L),
   dropout = 0.1,
@@ -30,6 +31,7 @@ fit_swrc(
   pF1_neg = 7.6,
   pF_sat_min = -2,
   pF_sat_max = -0.3,
+  s3_form = c("inequality", "equality"),
   wet_split_cm = 4.2,
   w_wet = 1,
   w_dry = 1,
@@ -50,6 +52,13 @@ fit_swrc(
 - x_inputs:
 
   Character vector of covariate column names.
+
+- monotone:
+
+  Logical. Passed to
+  [`build_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/build_swrc_model.md).
+  `TRUE` (default) uses the monotone integral head; `FALSE` fits the
+  same backbone with a free output, as an ablation control.
 
 - val_df:
 
@@ -119,6 +128,14 @@ fit_swrc(
 
   Upper pF for S4 (default `-0.3`).
 
+- s3_form:
+
+  Form of the S3 dry-end residual, `"inequality"` (default, reproducing
+  Norouzi et al. 2025) or `"equality"`, which pins theta(pF1) at zero
+  instead of merely bounding it above. See
+  [`compute_physics_loss()`](https://hugomachadorodrigues.github.io/soilFlux/reference/compute_physics_loss.md)
+  for why the two differ in their consequences.
+
 - wet_split_cm:
 
   Matric head (cm) separating wet/dry end (default `4.2`).
@@ -158,6 +175,16 @@ An S3 object of class `swrc_fit`, a named list containing:
 - `param_model`:
 
   The theta_s extractor model.
+
+- `monotone`:
+
+  Whether the monotone integral head was used.
+
+- `hidden`,`dropout`:
+
+  Architecture settings, kept so that
+  [`save_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/save_swrc_model.md)
+  can rebuild the identical graph.
 
 - `x_inputs`:
 

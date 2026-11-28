@@ -12,7 +12,13 @@ share weights:
 ## Usage
 
 ``` r
-build_swrc_model(n_covariates, hidden = c(128L, 64L), dropout = 0.1, K = 64L)
+build_swrc_model(
+  n_covariates,
+  hidden = c(128L, 64L),
+  dropout = 0.1,
+  K = 64L,
+  monotone = TRUE
+)
 ```
 
 ## Arguments
@@ -34,6 +40,17 @@ build_swrc_model(n_covariates, hidden = c(128L, 64L), dropout = 0.1, K = 64L)
 
   Integer. Number of knot points for the cumulative integration grid
   (default `64L`).
+
+- monotone:
+
+  Logical. `TRUE` (default) builds the monotone integral head, which
+  guarantees \\\partial\theta/\partial pF \le 0\\ for any parameter
+  values. `FALSE` replaces it with a dense head that emits \\\theta\\
+  directly and is free to produce a non-monotone curve. The backbone,
+  knots, scaling and inputs are identical either way, so the two differ
+  only in the output construction. Use `FALSE` as an ablation control,
+  to measure what the monotone architecture contributes rather than
+  assert it; it is not a modelling recommendation.
 
 ## Value
 
