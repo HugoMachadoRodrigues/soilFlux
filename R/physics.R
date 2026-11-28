@@ -151,6 +151,19 @@ build_residual_sets <- function(df_raw, x_inputs,
 #'     \item{`pf`}{float32 tensor, shape \[N, 1\].}
 #'   }
 #'
+#' @examples
+#' \dontrun{
+#' if (reticulate::py_module_available("tensorflow")) {
+#'   df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#'   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+#'   sc <- fit_minmax(df, x)
+#'   rs <- build_residual_sets(df[, x], x, S1 = 10L, S2 = 10L,
+#'                             S3 = 10L, S4 = 10L)
+#'   tn <- residual_to_tensors(rs$set2, sc, K = 16L)
+#'   tn$Xseq$shape
+#' }
+#' }
+#'
 #' @keywords internal
 #' @export
 residual_to_tensors <- function(df_res, scaler,
@@ -163,6 +176,11 @@ residual_to_tensors <- function(df_res, scaler,
   N      <- nrow(Xcov)
   p      <- ncol(Xcov)
   K      <- as.integer(K)
+
+  ## knot_grid defaults to seq(0, 1, length.out = K), so the two agree unless
+  ## both are supplied. If they disagree, the knot column is recycled into a
+  ## K-row slice and the mismatch is silent, so refuse it here.
+  stopifnot(length(knot_grid) == K)
 
   Xseq <- array(0, dim = c(N, K, p + 1L))
   for (i in seq_len(N)) {
@@ -229,6 +247,26 @@ residual_to_tensors <- function(df_res, scaler,
 #'
 #' @return A named list of TensorFlow scalars:
 #'   `L_phys`, `L_lin`, `L_pos`, `L_neg`, `L_sat`.
+#'
+#' @examples
+#' \dontrun{
+#' if (reticulate::py_module_available("tensorflow")) {
+#'   df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#'   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+#'   sc <- fit_minmax(df, x)
+#'   rs <- build_residual_sets(df[, x], x, S1 = 20L, S2 = 20L,
+#'                             S3 = 20L, S4 = 20L)
+#'   rt <- lapply(rs, residual_to_tensors, scaler = sc, K = 16L)
+#'   mod <- build_swrc_model(n_covariates = length(x), K = 16L)
+#'
+#'   # The published inequality leaves S3 at zero cost for any negative
+#'   # theta(pF 7.6); the equality penalises the distance from zero in
+#'   # either direction. L_neg differs between the two for the same weights.
+#'   ineq <- compute_physics_loss(mod$theta_model, rt, s3_form = "inequality")
+#'   eqty <- compute_physics_loss(mod$theta_model, rt, s3_form = "equality")
+#'   c(inequality = as.numeric(ineq$L_neg), equality = as.numeric(eqty$L_neg))
+#' }
+#' }
 #'
 #' @keywords internal
 #' @export

@@ -7,7 +7,6 @@
 fit_swrc(
   train_df,
   x_inputs,
-  monotone = TRUE,
   val_df = NULL,
   hidden = c(128L, 64L),
   dropout = 0.1,
@@ -16,6 +15,7 @@ fit_swrc(
   batch_size = 256L,
   patience = 5L,
   K = 64L,
+  monotone = TRUE,
   lambdas = norouzi_lambdas("norouzi"),
   S1 = 1500L,
   S2 = 500L,
@@ -43,10 +43,6 @@ fit_swrc(
 
 \item{x_inputs}{Character vector of covariate column names.}
 
-\item{monotone}{Logical. Passed to \code{\link[=build_swrc_model]{build_swrc_model()}}. \code{TRUE}
-(default) uses the monotone integral head; \code{FALSE} fits the same
-backbone with a free output, as an ablation control.}
-
 \item{val_df}{Optional validation data frame (same structure as
 \code{train_df}). If \code{NULL}, early stopping is skipped.}
 
@@ -65,6 +61,14 @@ backbone with a free output, as an ablation control.}
 (default \code{5}).}
 
 \item{K}{Number of knot points (default \code{64L}).}
+
+\item{monotone}{Logical scalar. Passed to \code{\link[=build_swrc_model]{build_swrc_model()}}. \code{TRUE}
+(default) uses the monotone integral head, which guarantees
+\eqn{\partial \theta / \partial pF \le 0}; \code{FALSE} fits the same
+backbone with a free output head, as an ablation control. It is not a
+modelling recommendation, and \code{predict_theta_s()} refuses to run on a
+model fitted with \code{FALSE}, because \eqn{\theta_s} is then not
+identified.}
 
 \item{lambdas}{Named list of loss weights; use \code{\link[=norouzi_lambdas]{norouzi_lambdas()}}
 to generate (default: \code{norouzi_lambdas("norouzi")}).}
@@ -90,9 +94,17 @@ theta(pF1) at zero instead of merely bounding it above. See
 
 \item{wet_split_cm}{Matric head (cm) separating wet/dry end (default \code{4.2}).}
 
-\item{w_wet}{Sample weight for wet observations (default \code{1.0}).}
+\item{w_wet}{Per-observation sample weight for wet observations
+(default \code{1.0}). Note that this is a \emph{second} wet/dry weighting: it is
+applied to each observation inside the data loss, which \code{lambdas}
+already weights by term through \code{lambda_wet} and \code{lambda_dry}. Both
+split the data at the same \code{wet_split_cm}, so the two multiply.
+Leaving these at \code{1.0} and changing \code{lambdas} is the published
+behaviour; setting \code{w_dry = 10} on top of \code{lambda_dry = 10} weights the
+dry end a hundredfold, not tenfold.}
 
-\item{w_dry}{Sample weight for dry observations (default \code{1.0}).}
+\item{w_dry}{Per-observation sample weight for dry observations
+(default \code{1.0}). See \code{w_wet}.}
 
 \item{pf_left}{Left pF domain boundary (default \code{-2.0}).}
 
@@ -131,10 +143,25 @@ a fitted object for prediction and evaluation.
 \examples{
 \dontrun{
 if (reticulate::py_module_available("tensorflow")) {
-  df  <- prepare_swrc_data(swrc_example, depth_col = "depth")
-  fit <- fit_swrc(df,
-                  x_inputs = c("clay", "silt", "bd_gcm3", "soc", "Depth_num"),
-                  epochs = 2L, verbose = FALSE)
+  df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+  x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+
+  # Published configuration: monotone head, inequality S3.
+  fit <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE)
+  fit
+
+  # S3 as an equality instead. The published inequality is satisfied by
+  # any non-positive value, so under a decreasing curve it drives the
+  # whole dry end below zero and collides with S2; the equality pins
+  # theta(pF 7.6) at zero and removes that conflict.
+  eq <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE,
+                 s3_form = "equality")
+
+  # Ablation control: same backbone, free output head. Use it to measure
+  # what the monotone architecture contributes; it is not a modelling
+  # recommendation, and theta_s is not identified in such a fit.
+  free <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE,
+                   monotone = FALSE)
 }
 }
 

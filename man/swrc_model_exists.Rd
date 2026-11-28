@@ -17,3 +17,9 @@ Logical scalar.
 \description{
 Check whether a model directory contains a valid saved model
 }
+\examples{
+# FALSE for an empty directory: both the weights and the metadata file
+# must be present for a model to count as loadable.
+swrc_model_exists(dir = tempdir(), name = "no_such_model")
+
+}

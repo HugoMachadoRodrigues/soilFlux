@@ -81,7 +81,10 @@ save_swrc_model <- function(fit,
 #'   `"./models/swrc"`).
 #' @param name Stem name used when saving (default `"swrc_model"`).
 #'
-#' @return A `swrc_fit` object (without `history` or `param_model`).
+#' @return A `swrc_fit` object carrying every field [fit_swrc()] returns
+#'   except `history`, which is not persisted. `param_model` is rebuilt, but
+#'   on a model saved with `monotone = FALSE` its `theta_s` output was never
+#'   trained, which is why [predict_theta_s()] refuses such a model.
 #'
 #' @examples
 #' \dontrun{
@@ -153,6 +156,11 @@ load_swrc_model <- function(dir  = "./models/swrc",
 #'
 #' @param dir  Directory path.
 #' @param name Model stem name.
+#'
+#' @examples
+#' # FALSE for an empty directory: both the weights and the metadata file
+#' # must be present for a model to count as loadable.
+#' swrc_model_exists(dir = tempdir(), name = "no_such_model")
 #'
 #' @return Logical scalar.
 #'

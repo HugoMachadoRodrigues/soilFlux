@@ -74,4 +74,25 @@ or \eqn{\theta(pF = 7.6) = 0} when \code{s3_form = "equality"}.}
 near zero in the saturated plateau \eqn{pF \in [-2, -0.3]}.}
 }
 }
+\examples{
+\dontrun{
+if (reticulate::py_module_available("tensorflow")) {
+  df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+  x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+  sc <- fit_minmax(df, x)
+  rs <- build_residual_sets(df[, x], x, S1 = 20L, S2 = 20L,
+                            S3 = 20L, S4 = 20L)
+  rt <- lapply(rs, residual_to_tensors, scaler = sc, K = 16L)
+  mod <- build_swrc_model(n_covariates = length(x), K = 16L)
+
+  # The published inequality leaves S3 at zero cost for any negative
+  # theta(pF 7.6); the equality penalises the distance from zero in
+  # either direction. L_neg differs between the two for the same weights.
+  ineq <- compute_physics_loss(mod$theta_model, rt, s3_form = "inequality")
+  eqty <- compute_physics_loss(mod$theta_model, rt, s3_form = "equality")
+  c(inequality = as.numeric(ineq$L_neg), equality = as.numeric(eqty$L_neg))
+}
+}
+
+}
 \keyword{internal}

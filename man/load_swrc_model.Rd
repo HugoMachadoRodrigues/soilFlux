@@ -13,7 +13,10 @@ load_swrc_model(dir = "./models/swrc", name = "swrc_model")
 \item{name}{Stem name used when saving (default \code{"swrc_model"}).}
 }
 \value{
-A \code{swrc_fit} object (without \code{history} or \code{param_model}).
+A \code{swrc_fit} object carrying every field \code{\link[=fit_swrc]{fit_swrc()}} returns
+except \code{history}, which is not persisted. \code{param_model} is rebuilt, but
+on a model saved with \code{monotone = FALSE} its \code{theta_s} output was never
+trained, which is why \code{\link[=predict_theta_s]{predict_theta_s()}} refuses such a model.
 }
 \description{
 Reconstructs the CNN1D Keras model from the saved weights and metadata

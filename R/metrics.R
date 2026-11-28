@@ -99,6 +99,17 @@ swrc_metrics_by_group <- function(df, obs_col, pred_col,
 #' @param obs_col Name of the observed theta column in `newdata` (default
 #'   `"theta_n"`).
 #'
+#' @examples
+#' \dontrun{
+#' if (reticulate::py_module_available("tensorflow")) {
+#'   f  <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#'   fit <- fit_swrc(df,
+#'                   x_inputs = c("clay", "silt", "bd_gcm3", "soc", "Depth_num"),
+#'                   epochs = 2L, verbose = FALSE)
+#'   evaluate_swrc(fit, df)
+#' }
+#' }
+#'
 #' @return A tibble with columns `R2`, `RMSE`, `MAE`, `n`.
 #'
 #' @export

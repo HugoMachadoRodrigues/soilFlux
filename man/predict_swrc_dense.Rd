@@ -21,7 +21,9 @@ predict_swrc_dense(
 \item{n_points}{Number of equally spaced pF points (default \code{1000}).}
 
 \item{pf_range}{Numeric vector of length 2: min and max pF values for
-the output grid (default \code{c(-2, 7.6)}).}
+the output grid. The default \code{NULL} inherits the range the model was
+fitted over, \code{c(object$pf_left, object$pf_right)}, which is
+\code{c(-2, 7.6)} only when the fit used the default boundaries.}
 
 \item{id_cols}{Character vector of columns used to identify profiles
 (default \code{c("PEDON_ID","Depth_num","Depth_label","Texture")}).}

@@ -141,6 +141,14 @@ prepare_swrc_data <- function(df,
 #'     \item{`w`}{Numeric vector of sample weights.}
 #'   }
 #'
+#' @examples
+#' df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#' x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+#' sc <- fit_minmax(df, x)
+#' m  <- make_obs_matrices(df, x, sc, K = 16L)
+#' dim(m$Xseq)   # [N, K, p + 1]
+#' range(m$pf)   # normalised to [0, 1]
+#'
 #' @keywords internal
 #' @export
 make_obs_matrices <- function(df, x_inputs, scaler,
@@ -155,6 +163,11 @@ make_obs_matrices <- function(df, x_inputs, scaler,
   N    <- nrow(Xcov)
   p    <- ncol(Xcov)
   K    <- as.integer(K)
+
+  ## knot_grid defaults to seq(0, 1, length.out = K), so the two agree unless
+  ## both are supplied. If they disagree, the knot column is recycled into a
+  ## K-row slice and the mismatch is silent, so refuse it here.
+  stopifnot(length(knot_grid) == K)
 
   Xseq <- array(0, dim = c(N, K, p + 1L))
   for (i in seq_len(N)) {
@@ -202,6 +215,17 @@ make_obs_matrices <- function(df, x_inputs, scaler,
 #'     \item{`p`}{Number of covariates.}
 #'   }
 #'
+#' @examples
+#' df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#' x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+#' sc <- fit_minmax(df, x)
+#' # one row per horizon, de-duplicated: the covariates do not vary with pF
+#' prof <- df[!duplicated(df[, c("PEDON_ID", "Depth_num")]), ]
+#' a <- make_profile_array(prof, x, sc, K = 16L)
+#' a$Np          # profiles
+#' a$p           # covariates
+#' dim(a$Xseq)   # [Np, K, p + 1]
+#'
 #' @keywords internal
 #' @export
 make_profile_array <- function(df_profiles, x_inputs, scaler,
@@ -211,6 +235,11 @@ make_profile_array <- function(df_profiles, x_inputs, scaler,
   Np   <- nrow(Xcov)
   p    <- ncol(Xcov)
   K    <- as.integer(K)
+
+  ## knot_grid defaults to seq(0, 1, length.out = K), so the two agree unless
+  ## both are supplied. If they disagree, the knot column is recycled into a
+  ## K-row slice and the mismatch is silent, so refuse it here.
+  stopifnot(length(knot_grid) == K)
 
   Xseq <- array(0, dim = c(Np, K, p + 1L))
   for (i in seq_len(Np)) {

@@ -1,3 +1,68 @@
+# soilFlux 0.1.7
+
+A correctness release. No fitting behaviour changes: every result produced
+with 0.1.6 reproduces under 0.1.7, because the only functional changes reject
+input that 0.1.6 accepted and then mishandled.
+
+## Breaking change (restores the pre-0.1.6 signature)
+
+* **`fit_swrc()` argument order.** 0.1.6 inserted `monotone` as the third
+  parameter, ahead of `val_df`. A positional call `fit_swrc(train, x, valid)`
+  that was correct in every earlier version therefore passed the validation
+  frame into the architecture switch. In most cases that failed with an
+  opaque "the condition has length > 1" from deep inside
+  `build_swrc_model()`; for a single-row, single-column `val_df` it silently
+  selected the **free** output head and trained a non-monotone model while
+  reporting a monotone one. `monotone` now sits after `K`, so positions 1-11
+  are identical to 0.1.5 and earlier. Calls that named their arguments --
+  including every script used for the accompanying article -- are unaffected.
+
+## Bug fixes
+
+* **`monotone` is now validated** in `fit_swrc()` and `build_swrc_model()`:
+  it must be a non-missing logical scalar. This matters beyond a clearer
+  error, because `predict_theta_s()`, `print()` and `summary()` read it back
+  with `isFALSE()`, which is `FALSE` for any non-logical value. An
+  unvalidated `monotone` made those three guards silently wrong: a free-head
+  model could be reported as monotone and `predict_theta_s()` would return
+  values from a `theta_s` layer that never received a gradient.
+
+* `fit_swrc()` also validates `train_df`, `x_inputs` and `val_df`, and now
+  does all of its argument checking *before* initialising Python, so a bad
+  call is rejected with a useful message where TensorFlow is absent.
+
+* **`make_obs_matrices()`, `make_profile_array()` and
+  `residual_to_tensors()`** now require `length(knot_grid) == K`. The default
+  `knot_grid` tracks `K`, so the two only disagree when both are supplied;
+  that mismatch previously recycled the knot column into a `K`-row slice
+  without complaint.
+
+## Documentation
+
+* `predict_swrc_dense()`'s `pf_range` was documented as defaulting to
+  `c(-2, 7.6)`. It defaults to `NULL`, which inherits the range the model was
+  fitted over -- the same thing only when the fit used the default
+  boundaries.
+
+* `load_swrc_model()`'s return value was documented as excluding
+  `param_model`, which it does reconstruct.
+
+* `fit_swrc()`'s `w_wet` and `w_dry` now state that they are a *second*
+  wet/dry weighting, multiplying with `lambda_wet` and `lambda_dry` over the
+  same `wet_split_cm` split: `w_dry = 10` on top of `lambda_dry = 10` weights
+  the dry end a hundredfold.
+
+* Every exported function now has an example (eight had none). The
+  `fit_swrc()` example additionally exercises `s3_form = "equality"` and
+  `monotone = FALSE`, the two options 0.1.6 introduced, and
+  `compute_physics_loss()` gained an example contrasting the two S3 forms.
+
+## Testing
+
+* New `test-arg-contracts.R` locks the public signature of `fit_swrc()` --
+  including `val_df` in third position -- and covers every validation added
+  here. It needs no TensorFlow.
+
 # soilFlux 0.1.6
 
 ## New features

@@ -57,4 +57,13 @@ Converts a prepared data frame into the arrays needed for training or
 evaluation: a 3-D sequence array \code{Xseq} (shape \verb{[N, K, p+1]}) and
 companion vectors \code{pf}, \code{y}, and sample weights \code{w}.
 }
+\examples{
+df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+sc <- fit_minmax(df, x)
+m  <- make_obs_matrices(df, x, sc, K = 16L)
+dim(m$Xseq)   # [N, K, p + 1]
+range(m$pf)   # normalised to [0, 1]
+
+}
 \keyword{internal}

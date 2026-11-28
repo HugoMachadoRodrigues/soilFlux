@@ -78,7 +78,11 @@ build_swrc_model <- function(n_covariates,
     is.numeric(n_covariates), n_covariates >= 1L,
     length(hidden) == 2L,
     is.numeric(dropout), dropout >= 0, dropout < 1,
-    is.numeric(K), K >= 2L
+    is.numeric(K), K >= 2L,
+    ## monotone selects the output head. Without this check a non-logical
+    ## value reaches `if (!monotone)`, which errors opaquely for most inputs
+    ## and, for a 1-by-1 data frame, silently selects the free head.
+    is.logical(monotone), length(monotone) == 1L, !is.na(monotone)
   )
 
   tf <- tensorflow::tf

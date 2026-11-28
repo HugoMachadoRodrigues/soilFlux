@@ -91,7 +91,9 @@ predict_swrc <- function(object, newdata, pf = NULL, heads = NULL, ...) {
 #'   `PEDON_ID`, `Depth_num`, `Depth_label`, and `Texture`.
 #' @param n_points   Number of equally spaced pF points (default `1000`).
 #' @param pf_range   Numeric vector of length 2: min and max pF values for
-#'   the output grid (default `c(-2, 7.6)`).
+#'   the output grid. The default `NULL` inherits the range the model was
+#'   fitted over, `c(object$pf_left, object$pf_right)`, which is
+#'   `c(-2, 7.6)` only when the fit used the default boundaries.
 #' @param id_cols    Character vector of columns used to identify profiles
 #'   (default `c("PEDON_ID","Depth_num","Depth_label","Texture")`).
 #'
@@ -185,6 +187,23 @@ predict_swrc_dense <- function(object, newdata,
 #'
 #' @param object  A `swrc_fit` object.
 #' @param newdata Data frame with covariate columns.
+#'
+#' @examples
+#' \dontrun{
+#' if (reticulate::py_module_available("tensorflow")) {
+#'   f  <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#'   fit <- fit_swrc(df,
+#'                   x_inputs = c("clay", "silt", "bd_gcm3", "soc", "Depth_num"),
+#'                   epochs = 2L, verbose = FALSE)
+#'   head(predict_theta_s(fit, df))
+#'
+#'   # Refused on a free-head model, where theta_s is not identified:
+#'   free <- fit_swrc(df,
+#'                    x_inputs = c("clay", "silt", "bd_gcm3", "soc", "Depth_num"),
+#'                    epochs = 2L, monotone = FALSE, verbose = FALSE)
+#'   try(predict_theta_s(free, df))
+#' }
+#' }
 #'
 #' @return Numeric vector of theta_s values (m3/m3).
 #'

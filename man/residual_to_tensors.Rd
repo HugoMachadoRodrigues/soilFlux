@@ -39,4 +39,18 @@ Takes one residual data frame (as returned by \code{\link[=build_residual_sets]{
 and builds the 3-D sequence array \code{Xseq} (shape \verb{[N, K, p+1]}) and
 the \code{pf} tensor (shape \verb{[N, 1]}) needed by the CNN1D model.
 }
+\examples{
+\dontrun{
+if (reticulate::py_module_available("tensorflow")) {
+  df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+  x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+  sc <- fit_minmax(df, x)
+  rs <- build_residual_sets(df[, x], x, S1 = 10L, S2 = 10L,
+                            S3 = 10L, S4 = 10L)
+  tn <- residual_to_tensors(rs$set2, sc, K = 16L)
+  tn$Xseq$shape
+}
+}
+
+}
 \keyword{internal}

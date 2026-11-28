@@ -130,9 +130,6 @@ make_train_step <- function(theta_model, optimizer,
 #' @param train_df     Data frame for training (output of
 #'   [prepare_swrc_data()]).
 #' @param x_inputs     Character vector of covariate column names.
-#' @param monotone     Logical. Passed to [build_swrc_model()]. `TRUE`
-#'   (default) uses the monotone integral head; `FALSE` fits the same
-#'   backbone with a free output, as an ablation control.
 #' @param val_df       Optional validation data frame (same structure as
 #'   `train_df`). If `NULL`, early stopping is skipped.
 #' @param hidden       Integer vector of length 2: Conv1D filter counts
@@ -144,6 +141,13 @@ make_train_step <- function(theta_model, optimizer,
 #' @param patience     Early-stopping patience in multiples of 5 epochs
 #'   (default `5`).
 #' @param K            Number of knot points (default `64L`).
+#' @param monotone     Logical scalar. Passed to [build_swrc_model()]. `TRUE`
+#'   (default) uses the monotone integral head, which guarantees
+#'   \eqn{\partial \theta / \partial pF \le 0}; `FALSE` fits the same
+#'   backbone with a free output head, as an ablation control. It is not a
+#'   modelling recommendation, and `predict_theta_s()` refuses to run on a
+#'   model fitted with `FALSE`, because \eqn{\theta_s} is then not
+#'   identified.
 #' @param lambdas      Named list of loss weights; use [norouzi_lambdas()]
 #'   to generate (default: `norouzi_lambdas("norouzi")`).
 #' @param S1,S2,S3,S4 Residual set sizes (defaults: 1500, 500, 500, 1500).
@@ -158,8 +162,16 @@ make_train_step <- function(theta_model, optimizer,
 #'   theta(pF1) at zero instead of merely bounding it above. See
 #'   [compute_physics_loss()] for why the two differ in their consequences.
 #' @param wet_split_cm Matric head (cm) separating wet/dry end (default `4.2`).
-#' @param w_wet        Sample weight for wet observations (default `1.0`).
-#' @param w_dry        Sample weight for dry observations (default `1.0`).
+#' @param w_wet        Per-observation sample weight for wet observations
+#'   (default `1.0`). Note that this is a *second* wet/dry weighting: it is
+#'   applied to each observation inside the data loss, which `lambdas`
+#'   already weights by term through `lambda_wet` and `lambda_dry`. Both
+#'   split the data at the same `wet_split_cm`, so the two multiply.
+#'   Leaving these at `1.0` and changing `lambdas` is the published
+#'   behaviour; setting `w_dry = 10` on top of `lambda_dry = 10` weights the
+#'   dry end a hundredfold, not tenfold.
+#' @param w_dry        Per-observation sample weight for dry observations
+#'   (default `1.0`). See `w_wet`.
 #' @param pf_left      Left pF domain boundary (default `-2.0`).
 #' @param pf_right     Right pF domain boundary (default `7.6`).
 #' @param seed         Random seed (default `123`).
@@ -187,17 +199,31 @@ make_train_step <- function(theta_model, optimizer,
 #' @examples
 #' \dontrun{
 #' if (reticulate::py_module_available("tensorflow")) {
-#'   df  <- prepare_swrc_data(swrc_example, depth_col = "depth")
-#'   fit <- fit_swrc(df,
-#'                   x_inputs = c("clay", "silt", "bd_gcm3", "soc", "Depth_num"),
-#'                   epochs = 2L, verbose = FALSE)
+#'   df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#'   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+#'
+#'   # Published configuration: monotone head, inequality S3.
+#'   fit <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE)
+#'   fit
+#'
+#'   # S3 as an equality instead. The published inequality is satisfied by
+#'   # any non-positive value, so under a decreasing curve it drives the
+#'   # whole dry end below zero and collides with S2; the equality pins
+#'   # theta(pF 7.6) at zero and removes that conflict.
+#'   eq <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE,
+#'                  s3_form = "equality")
+#'
+#'   # Ablation control: same backbone, free output head. Use it to measure
+#'   # what the monotone architecture contributes; it is not a modelling
+#'   # recommendation, and theta_s is not identified in such a fit.
+#'   free <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE,
+#'                    monotone = FALSE)
 #' }
 #' }
 #'
 #' @export
 fit_swrc <- function(train_df,
                      x_inputs,
-                     monotone = TRUE,
                      val_df       = NULL,
                      hidden       = c(128L, 64L),
                      dropout      = 0.10,
@@ -206,6 +232,7 @@ fit_swrc <- function(train_df,
                      batch_size   = 256L,
                      patience     = 5L,
                      K            = 64L,
+                     monotone     = TRUE,
                      lambdas      = norouzi_lambdas("norouzi"),
                      S1 = 1500L, S2 = 500L, S3 = 500L, S4 = 1500L,
                      pF_lin_min   = 5.0,  pF_lin_max = 7.6,
@@ -220,10 +247,25 @@ fit_swrc <- function(train_df,
                      seed         = 123L,
                      verbose      = TRUE) {
 
-  set.seed(seed)
-  tf       <- tensorflow::tf
-  x_inputs <- as.character(x_inputs)
+  ## Validate before touching reticulate: `tensorflow::tf` initialises Python,
+  ## so checking arguments first means a bad call is rejected with a useful
+  ## message even where TensorFlow is absent.
+  ##
+  ## monotone gates the output head and is read back with isFALSE() by
+  ## predict_theta_s(), print() and summary(). isFALSE() is FALSE for any
+  ## non-logical value, so an unvalidated monotone would make those guards
+  ## silently wrong.
   s3_form  <- match.arg(s3_form)
+  x_inputs <- as.character(x_inputs)
+  stopifnot(
+    is.data.frame(train_df),
+    length(x_inputs) >= 1L,
+    is.null(val_df) || is.data.frame(val_df),
+    is.logical(monotone), length(monotone) == 1L, !is.na(monotone)
+  )
+
+  set.seed(seed)
+  tf <- tensorflow::tf
 
   # --- Fit scaler on training data ---
   scaler <- fit_minmax(train_df, x_inputs)
