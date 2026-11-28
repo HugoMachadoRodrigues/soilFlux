@@ -11,6 +11,7 @@ compute_physics_loss(
   lambda4 = 1000,
   lambda5 = 1000,
   lambda6 = 1,
+  s3_form = c("inequality", "equality"),
   pf_left = -2,
   pf_right = 7.6,
   training = TRUE
@@ -31,6 +32,26 @@ each containing \code{Xseq} and \code{pf} tensors (output of
 
 \item{lambda6}{Weight for S4 saturation loss (default 1.0).}
 
+\item{s3_form}{Form of the S3 dry-end residual. \code{"inequality"} (default)
+reproduces Norouzi et al. (2025) exactly: only
+\eqn{\theta(pF_1) > 0} is penalised, through
+\eqn{\mathrm{mean}\,\mathrm{relu}(\theta)}. \code{"equality"} penalises
+\eqn{\mathrm{mean}\,|\theta|} instead, pinning
+\eqn{\theta(pF_1)} at zero from both sides.
+
+The published inequality is satisfied by any non-positive value, and under
+a monotone decreasing curve it therefore pushes the whole dry end below
+zero, which in turn forces \eqn{\theta(pF_0)} negative and puts S3 in
+direct conflict with S2. Since the physical statement is that water
+content at oven dryness \emph{is} zero, not that it is at most zero, the
+equality form expresses the intended constraint without that conflict.
+
+It does NOT remove the degenerate optimum \eqn{\theta \equiv 0}: the
+null curve satisfies all four residuals exactly under either form, since
+its first and second derivatives vanish and \eqn{|\theta| = 0}
+everywhere. Nothing in the residual set distinguishes the correct curve
+from the null one -- only the data term does.}
+
 \item{pf_left}{Left boundary of the normalised pF domain (default -2).}
 
 \item{pf_right}{Right boundary (default 7.6).}
@@ -47,7 +68,8 @@ Evaluates four physics constraints against the current model weights:
 \item{S1 (L_lin)}{Second derivative \eqn{|\partial^2\theta/\partial pF^2|}
 in the dry end \eqn{pF \in [5, 7.6]} should be near zero (linearity).}
 \item{S2 (L_pos)}{\eqn{\theta(pF = 6.2) \geq 0} (non-negativity).}
-\item{S3 (L_neg)}{\eqn{\theta(pF = 7.6) \leq 0} (non-positivity).}
+\item{S3 (L_neg)}{\eqn{\theta(pF = 7.6) \leq 0} (non-positivity),
+or \eqn{\theta(pF = 7.6) = 0} when \code{s3_form = "equality"}.}
 \item{S4 (L_sat)}{First derivative \eqn{|\partial\theta/\partial pF|}
 near zero in the saturated plateau \eqn{pF \in [-2, -0.3]}.}
 }

@@ -24,6 +24,8 @@ NULL
 #' @param lambda4      S2 non-negativity weight (default `1000.0`).
 #' @param lambda5      S3 non-positivity weight (default `1000.0`).
 #' @param lambda6      S4 saturation weight (default `1.0`).
+#' @param s3_form      Form of the S3 dry-end residual, `"inequality"`
+#'   (default, as published) or `"equality"`; see [compute_physics_loss()].
 #' @param res_tensors  Named list of physics residual tensors (output of
 #'   [residual_to_tensors()]).
 #' @param pf_left      Left boundary of pF domain (default `-2`).
@@ -41,10 +43,12 @@ make_train_step <- function(theta_model, optimizer,
                             lambda4      = 1000.0,
                             lambda5      = 1000.0,
                             lambda6      = 1.0,
+                            s3_form      = c("inequality", "equality"),
                             res_tensors,
                             pf_left      = -2.0,
                             pf_right     =  7.6) {
-  tf <- tensorflow::tf
+  tf      <- tensorflow::tf
+  s3_form <- match.arg(s3_form)
 
   pf_left_tf  <- tf$constant(as.numeric(pf_left),  tf$float32)
   pf_right_tf <- tf$constant(as.numeric(pf_right), tf$float32)
@@ -86,6 +90,7 @@ make_train_step <- function(theta_model, optimizer,
         lambda4     = lambda4,
         lambda5     = lambda5,
         lambda6     = lambda6,
+        s3_form     = s3_form,
         pf_left     = pf_left,
         pf_right    = pf_right,
         training    = TRUE
@@ -125,6 +130,9 @@ make_train_step <- function(theta_model, optimizer,
 #' @param train_df     Data frame for training (output of
 #'   [prepare_swrc_data()]).
 #' @param x_inputs     Character vector of covariate column names.
+#' @param monotone     Logical. Passed to [build_swrc_model()]. `TRUE`
+#'   (default) uses the monotone integral head; `FALSE` fits the same
+#'   backbone with a free output, as an ablation control.
 #' @param val_df       Optional validation data frame (same structure as
 #'   `train_df`). If `NULL`, early stopping is skipped.
 #' @param hidden       Integer vector of length 2: Conv1D filter counts
@@ -145,6 +153,10 @@ make_train_step <- function(theta_model, optimizer,
 #' @param pF1_neg      pF threshold for S3 (default `7.6`).
 #' @param pF_sat_min   Lower pF for S4 (default `-2.0`).
 #' @param pF_sat_max   Upper pF for S4 (default `-0.3`).
+#' @param s3_form      Form of the S3 dry-end residual, `"inequality"`
+#'   (default, reproducing Norouzi et al. 2025) or `"equality"`, which pins
+#'   theta(pF1) at zero instead of merely bounding it above. See
+#'   [compute_physics_loss()] for why the two differ in their consequences.
 #' @param wet_split_cm Matric head (cm) separating wet/dry end (default `4.2`).
 #' @param w_wet        Sample weight for wet observations (default `1.0`).
 #' @param w_dry        Sample weight for dry observations (default `1.0`).
@@ -157,6 +169,9 @@ make_train_step <- function(theta_model, optimizer,
 #'   \describe{
 #'     \item{`theta_model`}{The fitted Keras model.}
 #'     \item{`param_model`}{The theta_s extractor model.}
+#'     \item{`monotone`}{Whether the monotone integral head was used.}
+#'     \item{`hidden`,`dropout`}{Architecture settings, kept so that
+#'       [save_swrc_model()] can rebuild the identical graph.}
 #'     \item{`x_inputs`}{Covariate names used.}
 #'     \item{`scaler`}{Fitted min-max scaler.}
 #'     \item{`K`}{Number of knot points.}
@@ -182,6 +197,7 @@ make_train_step <- function(theta_model, optimizer,
 #' @export
 fit_swrc <- function(train_df,
                      x_inputs,
+                     monotone = TRUE,
                      val_df       = NULL,
                      hidden       = c(128L, 64L),
                      dropout      = 0.10,
@@ -195,6 +211,7 @@ fit_swrc <- function(train_df,
                      pF_lin_min   = 5.0,  pF_lin_max = 7.6,
                      pF0_pos      = 6.2,  pF1_neg    = 7.6,
                      pF_sat_min   = -2.0, pF_sat_max = -0.3,
+                     s3_form      = c("inequality", "equality"),
                      wet_split_cm = 4.2,
                      w_wet        = 1.0,
                      w_dry        = 1.0,
@@ -204,8 +221,9 @@ fit_swrc <- function(train_df,
                      verbose      = TRUE) {
 
   set.seed(seed)
-  tf    <- tensorflow::tf
+  tf       <- tensorflow::tf
   x_inputs <- as.character(x_inputs)
+  s3_form  <- match.arg(s3_form)
 
   # --- Fit scaler on training data ---
   scaler <- fit_minmax(train_df, x_inputs)
@@ -231,7 +249,8 @@ fit_swrc <- function(train_df,
 
   # --- Build model ---
   mods        <- build_swrc_model(n_covariates = length(x_inputs),
-                                  hidden = hidden, dropout = dropout, K = K)
+                                  hidden = hidden, dropout = dropout, K = K,
+                                  monotone = monotone)
   theta_model <- mods$theta_model
   dk          <- mods$dk
   optimizer   <- tf$keras$optimizers$Adam(learning_rate = lr, clipnorm = 1.0)
@@ -266,6 +285,7 @@ fit_swrc <- function(train_df,
     lambda4      = lambdas$lambda4,
     lambda5      = lambdas$lambda5,
     lambda6      = lambdas$lambda6,
+    s3_form      = s3_form,
     res_tensors  = res_tensors,
     pf_left      = pf_left,
     pf_right     = pf_right
@@ -366,6 +386,9 @@ fit_swrc <- function(train_df,
     list(
       theta_model  = theta_model,
       param_model  = mods$param_model,
+      monotone     = monotone,
+      hidden       = hidden,
+      dropout      = dropout,
       x_inputs     = x_inputs,
       scaler       = scaler,
       K            = K,
@@ -376,6 +399,7 @@ fit_swrc <- function(train_df,
       theta_factor = theta_factor,
       best_epoch   = best_ep,
       lambdas      = lambdas,
+      s3_form      = s3_form,
       history      = history
     ),
     class = "swrc_fit"
@@ -390,10 +414,16 @@ fit_swrc <- function(train_df,
 #' @export
 print.swrc_fit <- function(x, ...) {
   cat("CNN1D SWRC fit (Norouzi et al. 2025)\n")
+  cat("  Head       :", if (isFALSE(x$monotone))
+        "free (ablation; theta_s is NOT identified)" else
+        "monotone integral", "\n")
   cat("  Covariates :", paste(x$x_inputs, collapse = ", "), "\n")
   cat("  K (knots)  :", x$K, "\n")
   cat("  Best epoch :", x$best_epoch, "\n")
   cat("  pF domain  : [", x$pf_left, ",", x$pf_right, "]\n")
+  cat("  S3 residual:", if (identical(x$s3_form, "equality"))
+        "theta(pF1) == 0 (equality)" else
+        "theta(pF1) <= 0 (as published)", "\n")
   invisible(x)
 }
 
@@ -406,6 +436,9 @@ print.swrc_fit <- function(x, ...) {
 #' @export
 summary.swrc_fit <- function(object, ...) {
   cat("=== soilFlux: swrc_fit object ===\n")
+  cat("Output head :", if (isFALSE(object$monotone))
+        "free (ablation; theta_s is NOT identified)" else
+        "monotone integral", "\n")
   cat("Covariates  :", paste(object$x_inputs, collapse = ", "), "\n")
   cat("Knots (K)   :", object$K, "\n")
   cat("Best epoch  :", object$best_epoch, "\n")
@@ -418,5 +451,8 @@ summary.swrc_fit <- function(object, ...) {
   cat("  lambda4    :", object$lambdas$lambda4,    "\n")
   cat("  lambda5    :", object$lambdas$lambda5,    "\n")
   cat("  lambda6    :", object$lambdas$lambda6,    "\n")
+  cat("  S3 form    :", if (identical(object$s3_form, "equality"))
+        "equality, theta(pF1) == 0" else
+        "inequality, theta(pF1) <= 0 (as published)", "\n")
   invisible(object)
 }

@@ -36,7 +36,10 @@ utils::globalVariables(c(
   # dplyr/ggplot2 NSE column names
   "Depth_label", "Depth_num", "theta_n",
   # ggplot2 aes variables
-  "x", "y", "value", "epoch"
+  "x", "y", "value", "epoch",
+  # texture_triangle(): ggtern aes and annotation columns
+  "Texture", "grp", "label", "lab", ".tx", ".ty",
+  "xend", "yend", "lx", "ly"
 ))
 
 #' @importFrom tensorflow %as%

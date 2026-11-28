@@ -39,53 +39,63 @@ export(swrc_metrics_by_group)
 export(swrc_model_exists)
 export(texture_triangle)
 export(theta_unit_factor)
-importFrom(dplyr,across)
-importFrom(dplyr,all_of)
-importFrom(dplyr,arrange)
-importFrom(dplyr,distinct)
-importFrom(dplyr,everything)
-importFrom(dplyr,group_by)
-importFrom(dplyr,left_join)
-importFrom(dplyr,mutate)
-importFrom(dplyr,pull)
-importFrom(dplyr,select)
-importFrom(dplyr,summarise)
-importFrom(dplyr,ungroup)
-importFrom(ggplot2,aes)
-importFrom(ggplot2,annotate)
-importFrom(ggplot2,coord_equal)
-importFrom(ggplot2,element_blank)
-importFrom(ggplot2,element_rect)
-importFrom(ggplot2,element_text)
-importFrom(ggplot2,facet_grid)
-importFrom(ggplot2,facet_wrap)
-importFrom(ggplot2,geom_abline)
-importFrom(ggplot2,geom_col)
-importFrom(ggplot2,geom_line)
-importFrom(ggplot2,geom_path)
-importFrom(ggplot2,geom_point)
-importFrom(ggplot2,geom_smooth)
-importFrom(ggplot2,geom_text)
-importFrom(ggplot2,geom_tile)
-importFrom(ggplot2,ggplot)
-importFrom(ggplot2,guide_legend)
-importFrom(ggplot2,labs)
-importFrom(ggplot2,margin)
-importFrom(ggplot2,scale_colour_manual)
-importFrom(ggplot2,scale_fill_brewer)
-importFrom(ggplot2,scale_fill_manual)
-importFrom(ggplot2,scale_x_continuous)
-importFrom(ggplot2,scale_y_continuous)
-importFrom(ggplot2,theme)
-importFrom(ggplot2,theme_bw)
-importFrom(ggplot2,theme_void)
-importFrom(purrr,map)
-importFrom(purrr,map_chr)
-importFrom(purrr,map_dbl)
-importFrom(purrr,map_dfr)
+importFrom(dplyr,
+  across,
+  all_of,
+  arrange,
+  distinct,
+  everything,
+  group_by,
+  left_join,
+  mutate,
+  pull,
+  select,
+  summarise,
+  ungroup
+)
+importFrom(ggplot2,
+  aes,
+  annotate,
+  coord_equal,
+  element_blank,
+  element_rect,
+  element_text,
+  facet_grid,
+  facet_wrap,
+  geom_abline,
+  geom_col,
+  geom_line,
+  geom_path,
+  geom_point,
+  geom_smooth,
+  geom_text,
+  geom_tile,
+  ggplot,
+  guide_legend,
+  labs,
+  margin,
+  scale_colour_manual,
+  scale_fill_brewer,
+  scale_fill_manual,
+  scale_x_continuous,
+  scale_y_continuous,
+  theme,
+  theme_bw,
+  theme_void
+)
+importFrom(purrr,
+  map,
+  map_chr,
+  map_dbl,
+  map_dfr
+)
 importFrom(stringr,str_extract_all)
 importFrom(tensorflow,"%as%")
-importFrom(tibble,tibble)
-importFrom(tibble,tribble)
-importFrom(tidyr,drop_na)
-importFrom(tidyr,pivot_longer)
+importFrom(tibble,
+  tibble,
+  tribble
+)
+importFrom(tidyr,
+  drop_na,
+  pivot_longer
+)

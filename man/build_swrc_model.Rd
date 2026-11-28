@@ -4,7 +4,13 @@
 \alias{build_swrc_model}
 \title{Build the CNN1D monotone-integral SWRC model}
 \usage{
-build_swrc_model(n_covariates, hidden = c(128L, 64L), dropout = 0.1, K = 64L)
+build_swrc_model(
+  n_covariates,
+  hidden = c(128L, 64L),
+  dropout = 0.1,
+  K = 64L,
+  monotone = TRUE
+)
 }
 \arguments{
 \item{n_covariates}{Integer. Number of soil-property covariates (\code{p}).}
@@ -17,6 +23,15 @@ first and second Conv1D layers (default \code{c(128L, 64L)}).}
 
 \item{K}{Integer. Number of knot points for the cumulative
 integration grid (default \code{64L}).}
+
+\item{monotone}{Logical. \code{TRUE} (default) builds the monotone integral
+head, which guarantees \eqn{\partial\theta/\partial pF \le 0} for any
+parameter values. \code{FALSE} replaces it with a dense head that emits
+\eqn{\theta} directly and is free to produce a non-monotone curve. The
+backbone, knots, scaling and inputs are identical either way, so the two
+differ only in the output construction. Use \code{FALSE} as an ablation
+control, to measure what the monotone architecture contributes rather
+than assert it; it is not a modelling recommendation.}
 }
 \value{
 A named list:

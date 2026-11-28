@@ -103,18 +103,30 @@ build_residual_sets <- function(df_raw, x_inputs,
   mins   <- vapply(df_num, min, numeric(1L), na.rm = TRUE)
   maxs   <- vapply(df_num, max, numeric(1L), na.rm = TRUE)
 
-  blk <- function(n) {
+  ## n = 0 switches a residual term OFF. It must still yield a well-formed
+  ## zero-row frame with the right columns, because vapply(..., numeric(0))
+  ## does not return a usable matrix and a scalar cannot be assigned into a
+  ## zero-row data frame.
+  blk <- function(n, pf) {
+    n <- as.integer(n)
+    if (n == 0L) {
+      X <- as.data.frame(matrix(numeric(0), nrow = 0L,
+                                ncol = length(x_inputs) + 1L))
+      names(X) <- c(x_inputs, "pF")
+      return(X)
+    }
     X <- vapply(seq_along(x_inputs), function(j)
       stats::runif(n, mins[j], maxs[j]), numeric(n))
     X <- as.data.frame(X)
     names(X) <- x_inputs
+    X$pF <- if (length(pf) == 1L) rep(pf, n) else pf
     X
   }
 
-  s1 <- blk(S1); s1$pF <- stats::runif(S1, pF_lin_min, pF_lin_max)
-  s2 <- blk(S2); s2$pF <- pF0_pos
-  s3 <- blk(S3); s3$pF <- pF1_neg
-  s4 <- blk(S4); s4$pF <- stats::runif(S4, pF_sat_min, pF_sat_max)
+  s1 <- blk(S1, stats::runif(max(S1, 0L), pF_lin_min, pF_lin_max))
+  s2 <- blk(S2, pF0_pos)
+  s3 <- blk(S3, pF1_neg)
+  s4 <- blk(S4, stats::runif(max(S4, 0L), pF_sat_min, pF_sat_max))
 
   list(set1 = s1, set2 = s2, set3 = s3, set4 = s4)
 }
@@ -178,7 +190,8 @@ residual_to_tensors <- function(df_res, scaler,
 #'   \item{S1 (L_lin)}{Second derivative \eqn{|\partial^2\theta/\partial pF^2|}
 #'     in the dry end \eqn{pF \in [5, 7.6]} should be near zero (linearity).}
 #'   \item{S2 (L_pos)}{\eqn{\theta(pF = 6.2) \geq 0} (non-negativity).}
-#'   \item{S3 (L_neg)}{\eqn{\theta(pF = 7.6) \leq 0} (non-positivity).}
+#'   \item{S3 (L_neg)}{\eqn{\theta(pF = 7.6) \leq 0} (non-positivity),
+#'     or \eqn{\theta(pF = 7.6) = 0} when `s3_form = "equality"`.}
 #'   \item{S4 (L_sat)}{First derivative \eqn{|\partial\theta/\partial pF|}
 #'     near zero in the saturated plateau \eqn{pF \in [-2, -0.3]}.}
 #' }
@@ -190,6 +203,25 @@ residual_to_tensors <- function(df_res, scaler,
 #' @param lambda3   Weight for S1 linearity loss (default 1.0).
 #' @param lambda4   Weight for S2 non-negativity loss (default 1000.0).
 #' @param lambda5   Weight for S3 non-positivity loss (default 1000.0).
+#' @param s3_form   Form of the S3 dry-end residual. `"inequality"` (default)
+#'   reproduces Norouzi et al. (2025) exactly: only
+#'   \eqn{\theta(pF_1) > 0} is penalised, through
+#'   \eqn{\mathrm{mean}\,\mathrm{relu}(\theta)}. `"equality"` penalises
+#'   \eqn{\mathrm{mean}\,|\theta|} instead, pinning
+#'   \eqn{\theta(pF_1)} at zero from both sides.
+#'
+#'   The published inequality is satisfied by any non-positive value, and under
+#'   a monotone decreasing curve it therefore pushes the whole dry end below
+#'   zero, which in turn forces \eqn{\theta(pF_0)} negative and puts S3 in
+#'   direct conflict with S2. Since the physical statement is that water
+#'   content at oven dryness *is* zero, not that it is at most zero, the
+#'   equality form expresses the intended constraint without that conflict.
+#'
+#'   It does NOT remove the degenerate optimum \eqn{\theta \equiv 0}: the
+#'   null curve satisfies all four residuals exactly under either form, since
+#'   its first and second derivatives vanish and \eqn{|\theta| = 0}
+#'   everywhere. Nothing in the residual set distinguishes the correct curve
+#'   from the null one -- only the data term does.
 #' @param lambda6   Weight for S4 saturation loss (default 1.0).
 #' @param pf_left   Left boundary of the normalised pF domain (default -2).
 #' @param pf_right  Right boundary (default 7.6).
@@ -205,51 +237,73 @@ compute_physics_loss <- function(theta_model, res_tensors,
                                  lambda4  = 1000.0,
                                  lambda5  = 1000.0,
                                  lambda6  = 1.0,
+                                 s3_form  = c("inequality", "equality"),
                                  pf_left  = -2.0,
                                  pf_right =  7.6,
                                  training = TRUE) {
-  tf   <- tensorflow::tf
-  relu <- tf$nn$relu
+  tf      <- tensorflow::tf
+  relu    <- tf$nn$relu
+  s3_form <- match.arg(s3_form)
 
   rng_pf <- as.numeric(pf_right - pf_left)
   sc1    <- tf$constant(1.0 / rng_pf,    tf$float32)
   sc2    <- tf$constant(1.0 / rng_pf^2, tf$float32)
+  zero   <- tf$constant(0.0, tf$float32)
+
+  ## A residual set built with S = 0 is empty, and tf$reduce_mean over an empty
+  ## tensor is NaN, which would poison the total loss. Each term is therefore
+  ## skipped when its collocation set is empty, so S1..S4 = 0 genuinely turns
+  ## that constraint off instead of silently producing NaN. The set sizes are
+  ## fixed when the tensors are built, so this branches at trace time.
+  n_pts <- function(tns) {
+    d <- tns$shape$as_list()[[1]]
+    if (is.null(d)) NA_integer_ else as.integer(d)
+  }
+  n1 <- n_pts(res_tensors$set1$pf); n2 <- n_pts(res_tensors$set2$pf)
+  n3 <- n_pts(res_tensors$set3$pf); n4 <- n_pts(res_tensors$set4$pf)
 
   # --- S1: dry-end linearity |d2theta/dpF2| ---
-  X1  <- res_tensors$set1$Xseq
-  pf1 <- res_tensors$set1$pf
-  with(tf$GradientTape(persistent = TRUE) %as% t2, {
-    t2$watch(pf1)
-    with(tf$GradientTape() %as% t1, {
-      t1$watch(pf1)
-      th1 <- theta_model(list(X1, pf1), training = training)[, 1L, drop = FALSE]
+  L_lin <- if (isTRUE(n1 == 0L)) zero else {
+    X1  <- res_tensors$set1$Xseq
+    pf1 <- res_tensors$set1$pf
+    with(tf$GradientTape(persistent = TRUE) %as% t2, {
+      t2$watch(pf1)
+      with(tf$GradientTape() %as% t1, {
+        t1$watch(pf1)
+        th1 <- theta_model(list(X1, pf1), training = training)[, 1L, drop = FALSE]
+      })
+      d1 <- safe_grad(t1, th1, pf1)
     })
-    d1 <- safe_grad(t1, th1, pf1)
-  })
-  d2    <- safe_grad(t2, d1, pf1)
-  L_lin <- tf$reduce_mean(tf$abs(d2 * sc2))
+    d2 <- safe_grad(t2, d1, pf1)
+    tf$reduce_mean(tf$abs(d2 * sc2))
+  }
 
   # --- S2: theta(pF0) >= 0 ---
-  X2  <- res_tensors$set2$Xseq
-  pf2 <- res_tensors$set2$pf
-  th2 <- theta_model(list(X2, pf2), training = training)[, 1L, drop = FALSE]
-  L_pos <- tf$reduce_mean(relu(-th2))
+  L_pos <- if (isTRUE(n2 == 0L)) zero else {
+    th2 <- theta_model(list(res_tensors$set2$Xseq, res_tensors$set2$pf),
+                       training = training)[, 1L, drop = FALSE]
+    tf$reduce_mean(relu(-th2))
+  }
 
-  # --- S3: theta(pF1) <= 0 ---
-  X3  <- res_tensors$set3$Xseq
-  pf3 <- res_tensors$set3$pf
-  th3 <- theta_model(list(X3, pf3), training = training)[, 1L, drop = FALSE]
-  L_neg <- tf$reduce_mean(relu(th3))
+  # --- S3: theta(pF1) <= 0, or == 0 under s3_form = "equality" ---
+  L_neg <- if (isTRUE(n3 == 0L)) zero else {
+    th3 <- theta_model(list(res_tensors$set3$Xseq, res_tensors$set3$pf),
+                       training = training)[, 1L, drop = FALSE]
+    if (s3_form == "equality") tf$reduce_mean(tf$abs(th3))
+    else                       tf$reduce_mean(relu(th3))
+  }
 
   # --- S4: saturated plateau |dtheta/dpF| ~ 0 ---
-  X4  <- res_tensors$set4$Xseq
-  pf4 <- res_tensors$set4$pf
-  with(tf$GradientTape() %as% t4, {
-    t4$watch(pf4)
-    th4 <- theta_model(list(X4, pf4), training = training)[, 1L, drop = FALSE]
-  })
-  d4    <- safe_grad(t4, th4, pf4)
-  L_sat <- tf$reduce_mean(tf$abs(d4 * sc1))
+  L_sat <- if (isTRUE(n4 == 0L)) zero else {
+    pf4 <- res_tensors$set4$pf
+    with(tf$GradientTape() %as% t4, {
+      t4$watch(pf4)
+      th4 <- theta_model(list(res_tensors$set4$Xseq, pf4),
+                         training = training)[, 1L, drop = FALSE]
+    })
+    d4 <- safe_grad(t4, th4, pf4)
+    tf$reduce_mean(tf$abs(d4 * sc1))
+  }
 
   l3 <- tf$constant(lambda3, tf$float32)
   l4 <- tf$constant(lambda4, tf$float32)

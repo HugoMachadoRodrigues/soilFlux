@@ -1,6 +1,6 @@
 Package: soilFlux
 Title: Physics-Informed Neural Networks for Soil Water Retention Curves
-Version: 0.1.5
+Version: 0.1.6
 Authors@R:
     person(
       "Hugo", "Rodrigues",
@@ -29,7 +29,6 @@ SystemRequirements: Python (>= 3.8), TensorFlow (>= 2.14), Keras (>= 3.0)
 LazyData: true
 LazyDataCompression: xz
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Depends:
     R (>= 4.1.0)
 Imports:
@@ -60,3 +59,4 @@ Config/testthat/edition: 3
 VignetteBuilder: knitr
 URL: https://github.com/HugoMachadoRodrigues/soilFlux, https://hugomachadorodrigues.github.io/soilFlux/
 BugReports: https://github.com/HugoMachadoRodrigues/soilFlux/issues
+Config/roxygen2/version: 8.1.1

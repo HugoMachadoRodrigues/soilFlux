@@ -5,9 +5,9 @@ bibentry(
                     email   = "rodrigues.machado.hugo@gmail.com",
                     comment = c(ORCID = "0000-0002-8070-8126")),
   year     = "2026",
-  note     = "R package version 0.1.1",
+  note     = "R package version 0.1.6",
   url      = "https://github.com/HugoMachadoRodrigues/soilFlux",
-  doi      = "10.5281/zenodo.18990856"
+  doi      = "10.5281/zenodo.18990855"
 )
 
 bibentry(

@@ -14,6 +14,7 @@ make_train_step(
   lambda4 = 1000,
   lambda5 = 1000,
   lambda6 = 1,
+  s3_form = c("inequality", "equality"),
   res_tensors,
   pf_left = -2,
   pf_right = 7.6
@@ -38,6 +39,9 @@ make_train_step(
 \item{lambda5}{S3 non-positivity weight (default \code{1000.0}).}
 
 \item{lambda6}{S4 saturation weight (default \code{1.0}).}
+
+\item{s3_form}{Form of the S3 dry-end residual, \code{"inequality"}
+(default, as published) or \code{"equality"}; see \code{\link[=compute_physics_loss]{compute_physics_loss()}}.}
 
 \item{res_tensors}{Named list of physics residual tensors (output of
 \code{\link[=residual_to_tensors]{residual_to_tensors()}}).}

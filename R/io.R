@@ -43,10 +43,16 @@ save_swrc_model <- function(fit,
 
   fit$theta_model$save_weights(wt_path)
 
+  ## The metadata must carry EVERY argument build_swrc_model() needs, or the
+  ## reconstructed graph will not match the saved weights. monotone, hidden and
+  ## dropout are therefore stored alongside K.
   meta <- list(
     x_inputs     = fit$x_inputs,
     n_covariates = length(fit$x_inputs),
     K            = fit$K,
+    monotone     = fit$monotone,
+    hidden       = fit$hidden,
+    dropout      = fit$dropout,
     dk           = fit$dk,
     knot_grid    = fit$knot_grid,
     scaler       = fit$scaler,
@@ -54,7 +60,8 @@ save_swrc_model <- function(fit,
     pf_left      = fit$pf_left,
     pf_right     = fit$pf_right,
     best_epoch   = fit$best_epoch,
-    lambdas      = fit$lambdas
+    lambdas      = fit$lambdas,
+    s3_form      = fit$s3_form
   )
   saveRDS(meta, meta_path)
 
@@ -101,9 +108,18 @@ load_swrc_model <- function(dir  = "./models/swrc",
 
   meta <- readRDS(meta_path)
 
+  ## Metadata written before these fields existed implies the old defaults,
+  ## which were the only architecture the package could then produce.
+  mono <- if (is.null(meta$monotone)) TRUE        else isTRUE(meta$monotone)
+  hid  <- if (is.null(meta$hidden))   c(128L, 64L) else meta$hidden
+  drp  <- if (is.null(meta$dropout))  0.10         else meta$dropout
+
   mods <- build_swrc_model(
     n_covariates = meta$n_covariates,
-    K            = meta$K
+    K            = meta$K,
+    monotone     = mono,
+    hidden       = hid,
+    dropout      = drp
   )
   mods$theta_model$load_weights(wt_path)
 
@@ -111,6 +127,9 @@ load_swrc_model <- function(dir  = "./models/swrc",
     list(
       theta_model  = mods$theta_model,
       param_model  = mods$param_model,
+      monotone     = mono,
+      hidden       = hid,
+      dropout      = drp,
       x_inputs     = meta$x_inputs,
       scaler       = meta$scaler,
       K            = meta$K,
@@ -121,6 +140,9 @@ load_swrc_model <- function(dir  = "./models/swrc",
       theta_factor = meta$theta_factor,
       best_epoch   = meta$best_epoch,
       lambdas      = meta$lambdas,
+      ## absent in models saved before s3_form existed; they used the
+      ## published inequality form
+      s3_form      = if (is.null(meta$s3_form)) "inequality" else meta$s3_form,
       history      = NULL
     ),
     class = "swrc_fit"

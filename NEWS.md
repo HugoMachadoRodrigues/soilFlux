@@ -1,3 +1,47 @@
+# soilFlux 0.1.6
+
+## New features
+
+* **`fit_swrc(s3_form = )`** and **`compute_physics_loss(s3_form = )`**: the S3
+  dry-end residual can now be imposed as an equality, penalising
+  `mean |theta(pF1)|` instead of `mean relu(theta(pF1))`. The default remains
+  `"inequality"`, exactly as published by Norouzi et al. (2025), so replication
+  is unaffected.
+
+  The published inequality asks only for `theta(pF 7.6) <= 0`, which any
+  non-positive value satisfies at zero cost. Under a monotone decreasing curve
+  the penalty therefore pushes the whole dry end below zero, which drags
+  `theta(pF 6.2)` negative and puts S3 in direct conflict with S2
+  (`theta(pF 6.2) >= 0`). Measured over 462 test horizons, S3 is satisfied in
+  100% of curves at every lambda while S2 never exceeds 90.7%: S2 is the
+  constraint that gives way. Since the physical statement is that water content
+  at oven dryness *is* zero rather than at most zero, the equality form
+  expresses the intended constraint and removes the conflict.
+
+  Neither form excludes the degenerate solution `theta == 0`, which satisfies
+  all four residuals exactly; only the data term does.
+
+## Bug fixes
+
+* **`physics.R`**: `S1`–`S4` of zero now genuinely switch a residual term off.
+  `build_residual_sets()` previously failed with
+  *replacement has 1 row, data has 0* when a count was zero, and
+  `compute_physics_loss()` returned `NaN` from `tf$reduce_mean()` over an empty
+  tensor, silently poisoning the total loss. Both are fixed and covered by
+  tests, which makes physics-free ablations possible for the first time.
+* **`io.R`**: `load_swrc_model()` rebuilt the network with default `hidden` and
+  `dropout` regardless of what the saved model used, because `fit_swrc()` never
+  recorded them. Any model trained with a non-default architecture therefore
+  came back with a different topology. `monotone`, `hidden`, `dropout` and
+  `s3_form` are now stored in the metadata and restored, with fallbacks so that
+  models saved by earlier versions still load.
+* **`predict.R`**: `predict_theta_s()` now aborts on a fit made with
+  `monotone = FALSE` instead of returning numbers. The free output head
+  bypasses the `theta_s` branch, so that branch receives no gradient and keeps
+  its random initialisation; the returned values were meaningless.
+* **`train.R`**: `print()` and `summary()` of an `swrc_fit` now report which
+  output head and which S3 form were used.
+
 # soilFlux 0.1.5
 
 ## Bug fixes (CRAN reviewer requests)

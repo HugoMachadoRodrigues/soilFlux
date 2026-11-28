@@ -191,6 +191,19 @@ predict_swrc_dense <- function(object, newdata,
 #' @export
 predict_theta_s <- function(object, newdata) {
   stopifnot(inherits(object, "swrc_fit"))
+
+  ## In the monotone head theta_s IS the curve at pF = 0, because the
+  ## cumulative integral is zero there, so it is identified by the data loss.
+  ## In the free head (monotone = FALSE) theta_hat no longer passes through
+  ## theta_s and nothing in the loss supervises it, so that branch of the
+  ## network receives no gradient and keeps its random initialisation.
+  ## Returning it would be returning noise, so refuse instead.
+  if (isFALSE(object$monotone))
+    rlang::abort(paste0(
+      "theta_s is not identified in a model fitted with monotone = FALSE: ",
+      "the free output head bypasses it, so it receives no gradient and ",
+      "retains its random initialisation. Use predict_swrc(object, newdata, ",
+      "pf = 0) for the curve at saturation instead."))
   tf  <- tensorflow::tf
   tpl <- reticulate::tuple
 

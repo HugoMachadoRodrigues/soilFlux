@@ -43,6 +43,14 @@ NULL
 #'   (default `0.10`).
 #' @param K            Integer. Number of knot points for the cumulative
 #'   integration grid (default `64L`).
+#' @param monotone     Logical. `TRUE` (default) builds the monotone integral
+#'   head, which guarantees \eqn{\partial\theta/\partial pF \le 0} for any
+#'   parameter values. `FALSE` replaces it with a dense head that emits
+#'   \eqn{\theta} directly and is free to produce a non-monotone curve. The
+#'   backbone, knots, scaling and inputs are identical either way, so the two
+#'   differ only in the output construction. Use `FALSE` as an ablation
+#'   control, to measure what the monotone architecture contributes rather
+#'   than assert it; it is not a modelling recommendation.
 #'
 #' @return A named list:
 #'   \describe{
@@ -62,9 +70,10 @@ NULL
 #'
 #' @export
 build_swrc_model <- function(n_covariates,
-                             hidden  = c(128L, 64L),
-                             dropout = 0.10,
-                             K       = 64L) {
+                             hidden   = c(128L, 64L),
+                             dropout  = 0.10,
+                             K        = 64L,
+                             monotone = TRUE) {
   stopifnot(
     is.numeric(n_covariates), n_covariates >= 1L,
     length(hidden) == 2L,
@@ -129,8 +138,27 @@ build_swrc_model <- function(n_covariates,
     name        = "slope_raw"
   )(z)
 
-  # --- Monotone integral: theta_hat = theta_s - CumInt(softplus(slope)) ---
-  theta_hat <- tf$keras$layers$Lambda(
+  # --- Output head ---
+  # monotone = TRUE  : theta_hat = theta_s - CumInt(softplus(slope)), so
+  #                    d theta / d pF <= 0 holds for every parameter value.
+  # monotone = FALSE : the same backbone emits theta directly and is free to
+  #                    produce a non-monotone curve. This exists so that the
+  #                    contribution of the architecture can be measured rather
+  #                    than asserted: compare a monotone fit against a free one
+  #                    trained on identical inputs, knots and scaling. It is an
+  #                    ablation control, not a modelling recommendation.
+  theta_hat <- if (!monotone) {
+    tf$keras$layers$Dense(
+      1L, activation = "sigmoid", name = "theta_free"
+    )(
+      tf$keras$layers$Dense(
+        as.integer(hidden[2]), activation = "relu", name = "free_head"
+      )(
+        tf$keras$layers$Concatenate(axis = 1L, name = "free_concat")(
+          list(g, pf_in))
+      )
+    )
+  } else tf$keras$layers$Lambda(
     function(inputs) {
       ts  <- inputs[[1]]
       sr  <- inputs[[2]]

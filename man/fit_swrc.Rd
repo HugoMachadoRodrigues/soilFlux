@@ -7,6 +7,7 @@
 fit_swrc(
   train_df,
   x_inputs,
+  monotone = TRUE,
   val_df = NULL,
   hidden = c(128L, 64L),
   dropout = 0.1,
@@ -26,6 +27,7 @@ fit_swrc(
   pF1_neg = 7.6,
   pF_sat_min = -2,
   pF_sat_max = -0.3,
+  s3_form = c("inequality", "equality"),
   wet_split_cm = 4.2,
   w_wet = 1,
   w_dry = 1,
@@ -40,6 +42,10 @@ fit_swrc(
 \code{\link[=prepare_swrc_data]{prepare_swrc_data()}}).}
 
 \item{x_inputs}{Character vector of covariate column names.}
+
+\item{monotone}{Logical. Passed to \code{\link[=build_swrc_model]{build_swrc_model()}}. \code{TRUE}
+(default) uses the monotone integral head; \code{FALSE} fits the same
+backbone with a free output, as an ablation control.}
 
 \item{val_df}{Optional validation data frame (same structure as
 \code{train_df}). If \code{NULL}, early stopping is skipped.}
@@ -77,6 +83,11 @@ to generate (default: \code{norouzi_lambdas("norouzi")}).}
 
 \item{pF_sat_max}{Upper pF for S4 (default \code{-0.3}).}
 
+\item{s3_form}{Form of the S3 dry-end residual, \code{"inequality"}
+(default, reproducing Norouzi et al. 2025) or \code{"equality"}, which pins
+theta(pF1) at zero instead of merely bounding it above. See
+\code{\link[=compute_physics_loss]{compute_physics_loss()}} for why the two differ in their consequences.}
+
 \item{wet_split_cm}{Matric head (cm) separating wet/dry end (default \code{4.2}).}
 
 \item{w_wet}{Sample weight for wet observations (default \code{1.0}).}
@@ -96,6 +107,9 @@ An S3 object of class \code{swrc_fit}, a named list containing:
 \describe{
 \item{\code{theta_model}}{The fitted Keras model.}
 \item{\code{param_model}}{The theta_s extractor model.}
+\item{\code{monotone}}{Whether the monotone integral head was used.}
+\item{\code{hidden},\code{dropout}}{Architecture settings, kept so that
+\code{\link[=save_swrc_model]{save_swrc_model()}} can rebuild the identical graph.}
 \item{\code{x_inputs}}{Covariate names used.}
 \item{\code{scaler}}{Fitted min-max scaler.}
 \item{\code{K}}{Number of knot points.}

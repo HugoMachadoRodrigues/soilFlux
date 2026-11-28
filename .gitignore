@@ -10,3 +10,5 @@ docs
 Rplots.pdf
 fixsoilflux.ps1
 /results/
+*.tar.gz
+*.Rcheck/
