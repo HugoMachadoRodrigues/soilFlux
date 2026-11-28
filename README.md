@@ -6,7 +6,7 @@
 [![pkgdown](https://github.com/HugoMachadoRodrigues/soilFlux/actions/workflows/pkgdown.yaml/badge.svg)](https://hugomachadorodrigues.github.io/soilFlux/)
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18990856.svg)](https://doi.org/10.5281/zenodo.18990856)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18990855.svg)](https://doi.org/10.5281/zenodo.18990855)
 <!-- badges: end -->
 
 > **Physics-informed CNN1D for estimating the complete soil water retention
@@ -341,8 +341,12 @@ If you use soilFlux, please cite:
 **Package:**
 
 > Rodrigues, H. (2026). *soilFlux: Physics-Informed Neural Networks for Soil
-> Water Retention Curves*. R package version 0.1.4.
-> <https://doi.org/10.5281/zenodo.18990856>
+> Water Retention Curves*. R package version 0.1.7.
+> <https://doi.org/10.5281/zenodo.18990855>
+
+The DOI above is the all-versions ("concept") DOI, which always resolves to
+the most recent archived release. To cite one exact version, use its own
+fixed DOI from <https://doi.org/10.5281/zenodo.18990855>.
 
 **Original architecture:**
 
