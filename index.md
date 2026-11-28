@@ -328,8 +328,12 @@ If you use soilFlux, please cite:
 **Package:**
 
 > Rodrigues, H. (2026). *soilFlux: Physics-Informed Neural Networks for
-> Soil Water Retention Curves*. R package version 0.1.4.
-> <https://doi.org/10.5281/zenodo.18990856>
+> Soil Water Retention Curves*. R package version 0.1.7.
+> <https://doi.org/10.5281/zenodo.18990855>
+
+The DOI above is the all-versions (“concept”) DOI, which always resolves
+to the most recent archived release. To cite one exact version, use its
+own fixed DOI from <https://doi.org/10.5281/zenodo.18990855>.
 
 **Original architecture:**
 
