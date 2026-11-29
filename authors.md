@@ -13,27 +13,34 @@ Source:
 Rodrigues H (2026). *soilFlux: Physics-Informed Neural Networks for Soil
 Water Retention Curves*.
 [doi:10.5281/zenodo.18990855](https://doi.org/10.5281/zenodo.18990855).
-R package version 0.1.9,
+R package version 0.1.10,
 <https://github.com/HugoMachadoRodrigues/soilFlux>.
 
     @Manual{,
       title = {soilFlux: Physics-Informed Neural Networks for Soil Water Retention Curves},
       author = {Hugo Rodrigues},
       year = {2026},
-      note = {R package version 0.1.9},
+      note = {R package version 0.1.10},
       url = {https://github.com/HugoMachadoRodrigues/soilFlux},
       doi = {10.5281/zenodo.18990855},
     }
 
-Norouzi A, Feyereisen G, Papanicolaou A, Wilson C (2025).
+Norouzi S, Pesch C, Arthur E, Norgaard T, Moldrup P, Greve M, Beucher A,
+Sadeghi M, Zaresourmanabad M, Tuller M, Iversen B, de Jonge L (2025).
 “Physics-Informed Neural Networks for Estimating a Continuous Form of
-the Soil Water Retention Curve.” *Journal of Hydrology*. The paper on
-which the CNN1D-PINN architecture is based.
+the Soil Water Retention Curve From Basic Soil Properties.” *Water
+Resources Research*, **61**(3), e2024WR038149.
+[doi:10.1029/2024WR038149](https://doi.org/10.1029/2024WR038149). The
+paper on which the CNN1D-PINN architecture is based.
 
     @Article{,
-      title = {Physics-Informed Neural Networks for Estimating a Continuous Form of the Soil Water Retention Curve},
-      author = {Amir M. Norouzi and Gary W. Feyereisen and A. N. Papanicolaou and C. G. Wilson},
-      journal = {Journal of Hydrology},
+      title = {Physics-Informed Neural Networks for Estimating a Continuous Form of the Soil Water Retention Curve From Basic Soil Properties},
+      author = {Sarem Norouzi and Charles Pesch and Emmanuel Arthur and Trine Norgaard and Per Moldrup and Mogens H. Greve and Amélie M. Beucher and Morteza Sadeghi and Marzieh Zaresourmanabad and Markus Tuller and Bo V. Iversen and Lis W. {de Jonge}},
+      journal = {Water Resources Research},
+      volume = {61},
+      number = {3},
+      pages = {e2024WR038149},
       year = {2025},
+      doi = {10.1029/2024WR038149},
       note = {The paper on which the CNN1D-PINN architecture is based},
     }

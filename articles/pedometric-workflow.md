@@ -1033,10 +1033,12 @@ soil attribute depth functions with equal-area quadratic smoothing
 splines. *Geoderma*, 91(1–2), 27–45.
 <https://doi.org/10.1016/S0016-7061(99)00003-8>
 
-Norouzi, A. M., Feyereisen, G. W., Papanicolaou, A. N., & Wilson, C. G.
-(2025). Physics-Informed Neural Networks for Estimating a Continuous
-Form of the Soil Water Retention Curve. *Journal of Hydrology*.
-<https://doi.org/10.1029/2024WR038149>
+Norouzi, S., Pesch, C., Arthur, E., Norgaard, T., Moldrup, P., Greve, M.
+H., Beucher, A. M., Sadeghi, M., Zaresourmanabad, M., Tuller, M.,
+Iversen, B. V., & de Jonge, L. W. (2025). Physics-Informed Neural
+Networks for Estimating a Continuous Form of the Soil Water Retention
+Curve From Basic Soil Properties. *Water Resources Research*, 61(3),
+e2024WR038149. <https://doi.org/10.1029/2024WR038149>
 
 Arrouays, D., et al. (2014). GlobalSoilMap: Toward a fine-resolution
 global grid of soil properties. *Advances in Agronomy*, 125, 93–134.
