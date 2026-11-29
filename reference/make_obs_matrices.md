@@ -89,6 +89,12 @@ A named list:
 
   Numeric vector of sample weights.
 
+Rows of `df` with a missing covariate, `matric_head` or `theta_n` are
+dropped, with a message, because a non-finite target makes the whole
+batch loss NaN and so destroys every weight in one step. `N` is
+therefore the number of usable rows, not `nrow(df)`; the attributes
+`rows_kept` (indices into `df`) and `n_dropped` record which.
+
 ## Examples
 
 ``` r
@@ -96,8 +102,16 @@ df <- prepare_swrc_data(swrc_example, depth_col = "depth")
 x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
 sc <- fit_minmax(df, x)
 m  <- make_obs_matrices(df, x, sc, K = 16L)
+#> make_obs_matrices(): dropped 48 of 4800 rows with a missing covariate, head or theta_n.
 dim(m$Xseq)   # [N, K, p + 1]
-#> [1] 4800   16    6
+#> [1] 4752   16    6
 range(m$pf)   # normalised to [0, 1]
 #> [1] 0.2083333 0.9375000
+
+# swrc_example carries missing water contents by design, so some rows
+# are dropped and N is smaller than nrow(df):
+c(rows_in = nrow(df), rows_used = dim(m$Xseq)[1],
+  dropped = attr(m, "n_dropped"))
+#>   rows_in rows_used   dropped 
+#>      4800      4752        48 
 ```

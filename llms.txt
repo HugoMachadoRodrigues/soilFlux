@@ -148,20 +148,32 @@ smoother dry end uses `norouzi_lambdas("smooth")` (λ₃ = 10).
 
 ## Performance
 
-![Predicted vs observed volumetric water
-content](reference/figures/pred_obs.png)
+![Predicted versus observed water content on 2616 measurements from 113
+held-out NCSS pedons, coloured by pF; R2 0.765, RMSE 0.054, MAE
+0.039](reference/figures/pred_obs.png)
 
-Typical performance on held-out test pedons across texture classes:
+Measured on 2616 retention points from 462 curves over 113 **held-out
+pedons** of the USDA NCSS Lab Data Mart, with the published
+configuration (monotone head, Norouzi et al. 2025 weights). Pedons, not
+horizons, were held out, so no part of a test profile was seen in
+training:
 
-| Metric | Value           |
-|--------|-----------------|
-| R²     | ≥ 0.97          |
-| RMSE   | \< 0.030 m³ m⁻³ |
-| MAE    | \< 0.020 m³ m⁻³ |
-| Bias   | \< 0.005 m³ m⁻³ |
+| Metric            | soilFlux  | Rosetta 3 (texture + BD) | Rosetta 2 (texture) |
+|-------------------|-----------|--------------------------|---------------------|
+| R² (pooled)       | **0.765** | 0.605                    | 0.626               |
+| R² (within-pedon) | **0.521** | 0.197                    | 0.238               |
+| RMSE (m³ m⁻³)     | **0.054** | 0.070                    | 0.068               |
+| MAE (m³ m⁻³)      | **0.039** | 0.055                    | 0.053               |
+| Bias (m³ m⁻³)     | 0.009     | —                        | —                   |
 
-Results vary with dataset size, texture distribution, and number of
-training epochs. See the [package
+The within-pedon R² is the demanding number: it measures the shape of
+each individual curve rather than the spread between soils, and it is
+where a continuous PTF has to earn its keep. Results vary with dataset
+size, texture distribution and training length. The full comparison,
+including ablations that isolate what the monotone architecture and the
+physics residuals each contribute, is in the accompanying article.
+
+See the [package
 vignette](https://hugomachadorodrigues.github.io/soilFlux/articles/introduction.html)
 for a reproducible workflow.
 
@@ -249,6 +261,14 @@ keras3.
 
 ## Quick start
 
+This runs on `swrc_example`, the **synthetic** dataset bundled with the
+package (see *Example data* below). It is generated from the van
+Genuchten equation, so a fit on it is far easier than a fit on measured
+soil, and the accuracy below says nothing about performance on real
+pedons. It also carries missing water contents by design, which is why
+rows are dropped. Exact values will differ between machines, because
+TensorFlow fits are not bit-reproducible across platforms.
+
 ``` r
 
 library(soilFlux)
@@ -279,10 +299,12 @@ fit <- fit_swrc(
 
 # 3. Evaluate on test set ──────────────────────────────────────────────────
 evaluate_swrc(fit, test_df)
+#> make_obs_matrices(): dropped 9 of 720 rows with a missing covariate,
+#>   head or theta_n.
 #> # A tibble: 1 × 4
-#>      R2   RMSE    MAE   Bias
-#>   <dbl>  <dbl>  <dbl>  <dbl>
-#> 1 0.974 0.0241 0.0163 0.0012
+#>      R2   RMSE    MAE     n
+#>   <dbl>  <dbl>  <dbl> <int>
+#> 1 0.833 0.0915 0.0744   709
 
 # 4. Predict the full continuous curve ─────────────────────────────────────
 dense <- predict_swrc_dense(fit, newdata = test_df, n_points = 500)
@@ -305,7 +327,7 @@ plot_swrc(dense, obs_points = test_df,
 | [`predict_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_swrc.md) | Predict θ at specific pF / head values |
 | [`predict_swrc_dense()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_swrc_dense.md) | Predict full continuous SWRC curves |
 | [`predict_theta_s()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_theta_s.md) | Extract modelled saturated water content |
-| [`evaluate_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/evaluate_swrc.md) | R², RMSE, MAE, Bias on a test set |
+| [`evaluate_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/evaluate_swrc.md) | R², RMSE, MAE and the number of complete pairs on a test set |
 | [`swrc_metrics()`](https://hugomachadorodrigues.github.io/soilFlux/reference/swrc_metrics.md) | Per-pedon regression metrics |
 | [`norouzi_lambdas()`](https://hugomachadorodrigues.github.io/soilFlux/reference/norouzi_lambdas.md) | Default loss-weight configurations |
 | [`build_residual_sets()`](https://hugomachadorodrigues.github.io/soilFlux/reference/build_residual_sets.md) | Physics collocation points |
@@ -328,7 +350,7 @@ If you use soilFlux, please cite:
 **Package:**
 
 > Rodrigues, H. (2026). *soilFlux: Physics-Informed Neural Networks for
-> Soil Water Retention Curves*. R package version 0.1.7.
+> Soil Water Retention Curves*. R package version 0.1.8.
 > <https://doi.org/10.5281/zenodo.18990855>
 
 The DOI above is the all-versions (“concept”) DOI, which always resolves

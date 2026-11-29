@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,27 @@
       <small>Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.8" id="soilflux-018">soilFlux 0.1.8<a class="anchor" aria-label="anchor" href="#soilflux-018"></a></h2>
+<p>Fixes a silent training failure and three false claims on the package’s front page. Found by running the README’s own Quick start, which did not work.</p>
+<div class="section level3">
+<h3 id="bug-fixes-0-1-8">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-1-8"></a></h3>
+<ul><li>
+<p><strong>Training silently produced a dead model when any target was missing.</strong> The data loss is a sum over each batch, so one non-finite <code>theta_n</code> made the loss <code>NaN</code>, every gradient <code>NaN</code>, and every weight <code>NaN</code> after a single step. From then on the model predicted <code>NaN</code> for every input. Nothing reported it: the loop ran to the last epoch, and early stopping could not intervene because <code>best_val</code> starts at <code>Inf</code> and <code>NaN &lt; Inf</code> is not <code>TRUE</code>, so no “best” weights were ever stored and the restore step was a no-op. <code><a href="../reference/fit_swrc.html">fit_swrc()</a></code> returned an ordinary <code>swrc_fit</code> and <code><a href="../reference/evaluate_swrc.html">evaluate_swrc()</a></code> then reported <code>R2 = NA, n = 0</code>.</p>
+<p>This was not an edge case. The bundled <code>swrc_example</code> carries 48 missing water contents by design, so the Quick start in the README – the first thing a new user runs – produced a dead model.</p>
+<p><code><a href="../reference/make_obs_matrices.html">make_obs_matrices()</a></code> now drops rows with a missing covariate, <code>matric_head</code> or <code>theta_n</code>, reports how many, and records <code>rows_kept</code> and <code>n_dropped</code> as attributes so a caller can realign to its own data frame. Rows are tested with <code><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite()</a></code>, so infinities are caught as well as <code>NA</code>. It also now requires <code>matric_head</code> and <code>theta_n</code> to be present at all, instead of silently producing zero-length vectors.</p>
+</li>
+<li><p><strong><code><a href="../reference/fit_swrc.html">fit_swrc()</a></code> now aborts when the epoch loss is not finite</strong>, naming the two usual causes, rather than training on to the last epoch with dead weights. Any divergence – not only from missing data – is now loud.</p></li>
+</ul><p>Neither change affects a dataset with no missing values: no rows are dropped and the matrices are identical. The analysis behind the accompanying article filters missing water contents upstream when it builds its modelling table, so every published result is unchanged.</p>
+</div>
+<div class="section level3">
+<h3 id="documentation-0-1-8">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-1-8"></a></h3>
+<ul><li><p><strong>The README advertised accuracy the package has never achieved.</strong> A “Performance” table claimed R² &gt;= 0.97, RMSE &lt; 0.030 and MAE &lt; 0.020 on “held-out test pedons”, which is the setting the accompanying article reports as R² 0.765 pooled, 0.521 within-pedon, RMSE 0.054 and MAE 0.039. The table now carries those measured values, states the test set (2616 points, 462 curves, 113 held-out pedons of the NCSS Lab Data Mart) and compares against the Rosetta baselines on the same split. The figure above it displayed “R² = 0.944, RMSE = 0.0296” from a run whose provenance could not be established, and has been replaced. The new one is drawn from the saved M1 weights on the same held-out pedons, and the reconstruction was checked against the published metrics before it was used: n = 2616, R² = 0.7647, RMSE = 0.0540, MAE = 0.0393, all matching to four decimals. It prints only quantities reproduced that way – a curve count is omitted because no definition tried reproduced the published 462.</p></li>
+<li><p><strong>The README’s example output showed a column that does not exist.</strong> <code><a href="../reference/evaluate_swrc.html">evaluate_swrc()</a></code> was shown returning <code>R2, RMSE, MAE, Bias</code>; it returns <code>R2, RMSE, MAE, n</code>, and has never had a <code>Bias</code> column in any released version. The Quick start output is now a transcript of an actual run, and the function table was corrected in the same way.</p></li>
+<li><p>The Quick start now says up front that it runs on synthetic data, that the accuracy it shows says nothing about real soil, and that exact values differ between machines.</p></li>
+<li><p><strong>The citation named the wrong version and the wrong DOI.</strong> The block asked readers to cite “version 0.1.4” while giving 10.5281/zenodo.18990856, which is neither 0.1.4’s DOI nor the concept DOI but the version DOI of v0.1.0. The DOI badge pointed at the same v0.1.0 record, frozen there since March. Both now use the concept DOI, 10.5281/zenodo.18990855, which always resolves to the newest release.</p></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.7" id="soilflux-017">soilFlux 0.1.7<a class="anchor" aria-label="anchor" href="#soilflux-017"></a></h2>
 <p>A correctness release. No fitting behaviour changes: every result produced with 0.1.6 reproduces under 0.1.7, because the only functional changes reject input that 0.1.6 accepted and then mishandled.</p>

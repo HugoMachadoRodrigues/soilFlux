@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -68,7 +68,7 @@ horizons to physics-informed retention curves</h3>
                         <h4 data-toc-skip class="author">Hugo
 Rodrigues</h4>
             
-            <h4 data-toc-skip class="date">2026-11-28</h4>
+            <h4 data-toc-skip class="date">2026-11-29</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/vignettes/pedometric-workflow.Rmd" class="external-link"><code>vignettes/pedometric-workflow.Rmd</code></a></small>
       <div class="d-none name"><code>pedometric-workflow.Rmd</code></div>
@@ -802,9 +802,16 @@ Training and validation loss over 60 epochs on <code>swrc_example</code>
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/evaluate_swrc.html">evaluate_swrc</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test_df</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">m</span><span class="op">)</span></span></code></pre></div>
 <pre><code># A tibble: 1 × 4
-   RMSE    MAE     R2   Bias
-  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;
-1 0.038  0.029  0.871  0.002</code></pre>
+     R2   RMSE    MAE     n
+  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;int&gt;
+1 0.765 0.0540 0.0393  2616</code></pre>
+<p>The column order above is the one <code><a href="../reference/evaluate_swrc.html">evaluate_swrc()</a></code>
+actually returns, and <code>n</code> is the number of complete
+observed/predicted pairs, not a bias term. The values shown are the ones
+reported for this architecture on held-out NCSS pedons, so that this
+illustrative block does not imply accuracy the model has not
+demonstrated; your own figures will differ with the state, the split and
+the training length.</p>
 <div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pred_test</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/predict_swrc.html">predict_swrc</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test_df</span><span class="op">)</span></span>
 <span><span class="va">test_aug</span>  <span class="op">&lt;-</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span><span class="va">test_df</span>, theta_pred <span class="op">=</span> <span class="va">pred_test</span><span class="op">)</span></span>

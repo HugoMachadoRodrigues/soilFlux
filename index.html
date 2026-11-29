@@ -33,7 +33,7 @@
 
     <a class="navbar-brand me-2" href="index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -215,33 +215,50 @@
 <h2 id="performance">Performance<a class="anchor" aria-label="anchor" href="#performance"></a>
 </h2>
 <p align="center">
-<img src="reference/figures/pred_obs.png" width="380" alt="Predicted vs observed volumetric water content"></p>
-<p>Typical performance on held-out test pedons across texture classes:</p>
+<img src="reference/figures/pred_obs.png" width="620" alt="Predicted versus observed water content on 2616 measurements from 113 held-out NCSS pedons, coloured by pF; R2 0.765, RMSE 0.054, MAE 0.039"></p>
+<p>Measured on 2616 retention points from 462 curves over 113 <strong>held-out pedons</strong> of the USDA NCSS Lab Data Mart, with the published configuration (monotone head, Norouzi et al. 2025 weights). Pedons, not horizons, were held out, so no part of a test profile was seen in training:</p>
 <table class="table">
 <thead><tr>
 <th>Metric</th>
-<th>Value</th>
+<th>soilFlux</th>
+<th>Rosetta 3 (texture + BD)</th>
+<th>Rosetta 2 (texture)</th>
 </tr></thead>
 <tbody>
 <tr>
-<td>R²</td>
-<td>≥ 0.97</td>
+<td>R² (pooled)</td>
+<td><strong>0.765</strong></td>
+<td>0.605</td>
+<td>0.626</td>
 </tr>
 <tr>
-<td>RMSE</td>
-<td>&lt; 0.030 m³ m⁻³</td>
+<td>R² (within-pedon)</td>
+<td><strong>0.521</strong></td>
+<td>0.197</td>
+<td>0.238</td>
 </tr>
 <tr>
-<td>MAE</td>
-<td>&lt; 0.020 m³ m⁻³</td>
+<td>RMSE (m³ m⁻³)</td>
+<td><strong>0.054</strong></td>
+<td>0.070</td>
+<td>0.068</td>
 </tr>
 <tr>
-<td>Bias</td>
-<td>&lt; 0.005 m³ m⁻³</td>
+<td>MAE (m³ m⁻³)</td>
+<td><strong>0.039</strong></td>
+<td>0.055</td>
+<td>0.053</td>
+</tr>
+<tr>
+<td>Bias (m³ m⁻³)</td>
+<td>0.009</td>
+<td>—</td>
+<td>—</td>
 </tr>
 </tbody>
 </table>
-<p>Results vary with dataset size, texture distribution, and number of training epochs. See the <a href="https://hugomachadorodrigues.github.io/soilFlux/articles/introduction.html">package vignette</a> for a reproducible workflow.</p>
+<p>The within-pedon R² is the demanding number: it measures the shape of each individual curve rather than the spread between soils, and it is where a continuous PTF has to earn its keep. Results vary with dataset size, texture distribution and training length. The full comparison, including ablations that isolate what the monotone architecture and the physics residuals each contribute, is in the accompanying article.</p>
+<p>See the <a href="https://hugomachadorodrigues.github.io/soilFlux/articles/introduction.html">package vignette</a> for a reproducible workflow.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -314,6 +331,7 @@
 <div class="section level2">
 <h2 id="quick-start">Quick start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
 </h2>
+<p>This runs on <code>swrc_example</code>, the <strong>synthetic</strong> dataset bundled with the package (see <em>Example data</em> below). It is generated from the van Genuchten equation, so a fit on it is far easier than a fit on measured soil, and the accuracy below says nothing about performance on real pedons. It also carries missing water contents by design, which is why rows are dropped. Exact values will differ between machines, because TensorFlow fits are not bit-reproducible across platforms.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/HugoMachadoRodrigues/soilFlux" class="external-link">soilFlux</a></span><span class="op">)</span></span>
 <span></span>
@@ -343,10 +361,12 @@
 <span></span>
 <span><span class="co"># 3. Evaluate on test set ──────────────────────────────────────────────────</span></span>
 <span><span class="fu"><a href="reference/evaluate_swrc.html">evaluate_swrc</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">test_df</span><span class="op">)</span></span>
+<span><span class="co">#&gt; make_obs_matrices(): dropped 9 of 720 rows with a missing covariate,</span></span>
+<span><span class="co">#&gt;   head or theta_n.</span></span>
 <span><span class="co">#&gt; # A tibble: 1 × 4</span></span>
-<span><span class="co">#&gt;      R2   RMSE    MAE   Bias</span></span>
-<span><span class="co">#&gt;   &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 1 0.974 0.0241 0.0163 0.0012</span></span>
+<span><span class="co">#&gt;      R2   RMSE    MAE     n</span></span>
+<span><span class="co">#&gt;   &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;int&gt;</span></span>
+<span><span class="co">#&gt; 1 0.833 0.0915 0.0744   709</span></span>
 <span></span>
 <span><span class="co"># 4. Predict the full continuous curve ─────────────────────────────────────</span></span>
 <span><span class="va">dense</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/predict_swrc_dense.html">predict_swrc_dense</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">test_df</span>, n_points <span class="op">=</span> <span class="fl">500</span><span class="op">)</span></span>
@@ -393,7 +413,7 @@
 </tr>
 <tr>
 <td><code><a href="reference/evaluate_swrc.html">evaluate_swrc()</a></code></td>
-<td>R², RMSE, MAE, Bias on a test set</td>
+<td>R², RMSE, MAE and the number of complete pairs on a test set</td>
 </tr>
 <tr>
 <td><code><a href="reference/swrc_metrics.html">swrc_metrics()</a></code></td>
@@ -446,7 +466,7 @@
 <p>If you use soilFlux, please cite:</p>
 <p><strong>Package:</strong></p>
 <blockquote>
-<p>Rodrigues, H. (2026). <em>soilFlux: Physics-Informed Neural Networks for Soil Water Retention Curves</em>. R package version 0.1.7. <a href="https://doi.org/10.5281/zenodo.18990855" class="external-link uri">https://doi.org/10.5281/zenodo.18990855</a></p>
+<p>Rodrigues, H. (2026). <em>soilFlux: Physics-Informed Neural Networks for Soil Water Retention Curves</em>. R package version 0.1.8. <a href="https://doi.org/10.5281/zenodo.18990855" class="external-link uri">https://doi.org/10.5281/zenodo.18990855</a></p>
 </blockquote>
 <p>The DOI above is the all-versions (“concept”) DOI, which always resolves to the most recent archived release. To cite one exact version, use its own fixed DOI from <a href="https://doi.org/10.5281/zenodo.18990855" class="external-link uri">https://doi.org/10.5281/zenodo.18990855</a>.</p>
 <p><strong>Original architecture:</strong></p>

@@ -11,7 +11,7 @@ companion vectors pf, y, and sample weights w."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.8</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -129,7 +129,12 @@ or compatible structure) containing covariate columns, <code>matric_head</code>,
 <dd><p>Numeric vector of sample weights.</p></dd>
 
 
-</dl></div>
+</dl><p>Rows of <code>df</code> with a missing covariate, <code>matric_head</code> or <code>theta_n</code> are
+dropped, with a message, because a non-finite target makes the whole
+batch loss NaN and so destroys every weight in one step. <code>N</code> is
+therefore the number of usable rows, not <code>nrow(df)</code>; the attributes
+<code>rows_kept</code> (indices into <code>df</code>) and <code>n_dropped</code> record which.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -137,10 +142,18 @@ or compatible structure) containing covariate columns, <code>matric_head</code>,
 <span class="r-in"><span><span class="va">x</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clay"</span>, <span class="st">"silt"</span>, <span class="st">"bd_gcm3"</span>, <span class="st">"soc"</span>, <span class="st">"Depth_num"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">sc</span> <span class="op">&lt;-</span> <span class="fu"><a href="fit_minmax.html">fit_minmax</a></span><span class="op">(</span><span class="va">df</span>, <span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">m</span>  <span class="op">&lt;-</span> <span class="fu">make_obs_matrices</span><span class="op">(</span><span class="va">df</span>, <span class="va">x</span>, <span class="va">sc</span>, K <span class="op">=</span> <span class="fl">16L</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> make_obs_matrices(): dropped 48 of 4800 rows with a missing covariate, head or theta_n.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">Xseq</span><span class="op">)</span>   <span class="co"># [N, K, p + 1]</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 4800   16    6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 4752   16    6</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">pf</span><span class="op">)</span>   <span class="co"># normalised to [0, 1]</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.2083333 0.9375000</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># swrc_example carries missing water contents by design, so some rows</span></span></span>
+<span class="r-in"><span><span class="co"># are dropped and N is smaller than nrow(df):</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>rows_in <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span>, rows_used <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">m</span><span class="op">$</span><span class="va">Xseq</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">]</span>,</span></span>
+<span class="r-in"><span>  dropped <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">m</span>, <span class="st">"n_dropped"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   rows_in rows_used   dropped </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      4800      4752        48 </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>
