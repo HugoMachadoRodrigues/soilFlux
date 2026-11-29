@@ -37,7 +37,8 @@ The package's own `DESCRIPTION` already carried that DOI, which is a *Water
 Resources Research* DOI, so the citation contradicted the package metadata.
 The corrected details were verified against Crossref. Fixed in
 `inst/CITATION`, `CITATION.cff`, `README.md`, both vignettes, and the
-`\references` sections of the `model` and `physics` help topics.
+`\references` sections of the `model`, `physics` and `soilFlux-package`
+help topics -- the last of which is what `?soilFlux` shows.
 
 ### A data-provenance claim that could be read as a redistribution claim
 
@@ -56,7 +57,8 @@ reads `meta$Version`, so it cannot go stale again.
 
 ## Test environments
 
-* macOS 15 (aarch64), R 4.6.2 — local `R CMD check --as-cran`
+* macOS 27.2.1 (aarch64-apple-darwin23), R 4.6.2 — local
+  `R CMD check --as-cran --run-donttest`
 * GitHub Actions: ubuntu-latest (R release, devel, oldrel-1),
   windows-latest (release), macos-latest (release)
 
@@ -75,9 +77,12 @@ Expected; the reason is in the Summary above.
 This is not a change introduced by this submission, and I checked that
 mechanically rather than assuming it. Against the 0.1.9 tag, all 54 `.Rd`
 files have identical `\examples` sections, and all 13 files under `R/` are
-identical once roxygen comments are excluded; the only differences in this
-release are documentation text, `DESCRIPTION`, `NEWS.md`, `CITATION.cff`,
-`inst/CITATION` and files under `data-raw/`, which is `.Rbuildignore`d.
+identical once roxygen comments are excluded. What differs is documentation
+text (`.Rd`, `README.md`, both vignettes), `DESCRIPTION`, `NEWS.md`,
+`CITATION.cff`, `inst/CITATION`, and files under `data-raw/` and
+`.gitignore`, neither of which ships. Two entries were dropped from
+`.Rbuildignore`, both matching files that no longer exist, so the set of
+files in the tarball is unchanged apart from the above.
 
 These same examples ran on CRAN's `r-devel-linux-x86_64-debian-special-donttest`
 flavor during the 0.1.9 pretest earlier today and returned `Result: OK`. The
