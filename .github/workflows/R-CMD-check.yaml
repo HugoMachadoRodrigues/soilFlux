@@ -48,4 +48,12 @@ jobs:
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
-          build_args: 'c("--no-manual","--no-build-vignettes")'
+          # Vignettes are built here, as CRAN builds them. They used to be
+          # skipped, which was only safe while inst/doc was committed: the
+          # tarball then carried pre-built HTML and the vignette checks
+          # passed without anything being knitted. That is exactly how the
+          # shipped vignettes drifted months behind their sources, so
+          # inst/doc was removed in 0.1.8 and the build knits them instead.
+          # Skipping that here would warn ("Directory 'inst/doc' does not
+          # exist") and, with error-on warning, fail.
+          build_args: 'c("--no-manual")'
