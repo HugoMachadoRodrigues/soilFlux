@@ -261,7 +261,10 @@ check, or install time.
 ## Installation
 
 ```r
-# Install from GitHub (development version)
+# Install from CRAN
+install.packages("soilFlux")
+
+# ...or the development version from GitHub
 remotes::install_github("HugoMachadoRodrigues/soilFlux")
 
 # Install TensorFlow/Keras backend (once per machine)
