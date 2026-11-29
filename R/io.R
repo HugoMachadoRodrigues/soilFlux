@@ -56,6 +56,7 @@ save_swrc_model <- function(fit,
     n_covariates = length(fit$x_inputs),
     K            = fit$K,
     monotone     = fit$monotone,
+    free_head    = fit$free_head,
     hidden       = fit$hidden,
     dropout      = fit$dropout,
     dk           = fit$dk,
@@ -126,13 +127,15 @@ load_swrc_model <- function(dir  = "./models/swrc",
   mono <- if (is.null(meta$monotone)) TRUE        else isTRUE(meta$monotone)
   hid  <- if (is.null(meta$hidden))   c(128L, 64L) else meta$hidden
   drp  <- if (is.null(meta$dropout))  0.10         else meta$dropout
+  fh   <- if (is.null(meta$free_head)) "sigmoid"   else meta$free_head
 
   mods <- build_swrc_model(
     n_covariates = meta$n_covariates,
     K            = meta$K,
     monotone     = mono,
     hidden       = hid,
-    dropout      = drp
+    dropout      = drp,
+    free_head    = fh
   )
   mods$theta_model$load_weights(wt_path)
 
@@ -141,6 +144,7 @@ load_swrc_model <- function(dir  = "./models/swrc",
       theta_model  = mods$theta_model,
       param_model  = mods$param_model,
       monotone     = mono,
+      free_head    = fh,
       hidden       = hid,
       dropout      = drp,
       x_inputs     = meta$x_inputs,

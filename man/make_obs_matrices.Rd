@@ -12,7 +12,7 @@ make_obs_matrices(
   knot_grid = seq(0, 1, length.out = K),
   pf_left = -2,
   pf_right = 7.6,
-  wet_split_cm = 4.2,
+  wet_split_cm = NULL,
   w_wet = 1,
   w_dry = 1
 )
@@ -35,8 +35,11 @@ or compatible structure) containing covariate columns, \code{matric_head},
 
 \item{pf_right}{Right boundary of the pF domain (default \code{7.6}).}
 
-\item{wet_split_cm}{Matric head threshold (cm) separating wet / dry end
-(default \code{4.2}, corresponding to pF approximately 0.62).}
+\item{wet_split_cm}{Matric head threshold, in centimetres, separating
+wet from dry observations, or \code{NULL} (default) for a single data term
+with every observation weighted equally. Before 0.2.0 the default was
+\code{4.2}, read as 4.2 cm (pF 0.62), which put every measured point on the
+dry side; a split at pF 4.2 is \code{10^4.2} cm.}
 
 \item{w_wet}{Sample weight for wet-end observations (default \code{1}).}
 

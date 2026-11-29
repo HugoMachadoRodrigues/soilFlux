@@ -44,6 +44,11 @@ NULL
 #'   (default `0.10`).
 #' @param K            Integer. Number of knot points for the cumulative
 #'   integration grid (default `64L`).
+#' @param free_head    Output head used when `monotone = FALSE`. `"sigmoid"`
+#'   (default, the pre-0.2.0 control) reads theta out through a sigmoid unit,
+#'   which also bounds it to (0, 1); `"integral"` keeps the integral
+#'   construction of the monotone head and removes only the sign constraint
+#'   on its increments, so that monotonicity is the single difference.
 #' @param monotone     Logical. `TRUE` (default) builds the monotone integral
 #'   head, which guarantees \eqn{\partial\theta/\partial pF \le 0} for any
 #'   parameter values. `FALSE` replaces it with a dense head that emits
@@ -81,7 +86,9 @@ build_swrc_model <- function(n_covariates,
                              hidden   = c(128L, 64L),
                              dropout  = 0.10,
                              K        = 64L,
-                             monotone = TRUE) {
+                             monotone = TRUE,
+                             free_head = c("sigmoid", "integral")) {
+  free_head <- match.arg(free_head)
   stopifnot(
     is.numeric(n_covariates), n_covariates >= 1L,
     length(hidden) == 2L,
@@ -159,7 +166,7 @@ build_swrc_model <- function(n_covariates,
   #                    than asserted: compare a monotone fit against a free one
   #                    trained on identical inputs, knots and scaling. It is an
   #                    ablation control, not a modelling recommendation.
-  theta_hat <- if (!monotone) {
+  theta_hat <- if (!monotone && free_head == "sigmoid") {
     tf$keras$layers$Dense(
       1L, activation = "sigmoid", name = "theta_free"
     )(
@@ -177,7 +184,12 @@ build_swrc_model <- function(n_covariates,
       pf  <- inputs[[3]]
 
       pf    <- tf$clip_by_value(pf, 0.0, 1.0)
-      s_pos <- tf$nn$softplus(tf$squeeze(sr, axis = 2L)) + eps_c
+      ## monotone: softplus keeps every increment positive, so theta can
+      ## only fall. free_head = "integral": the identical construction
+      ## with the sign constraint removed -- the clean ablation, differing
+      ## from the monotone head in that one respect only.
+      s_pos <- if (monotone) tf$nn$softplus(tf$squeeze(sr, axis = 2L)) + eps_c
+               else tf$squeeze(sr, axis = 2L)
       I_k   <- (tf$cumsum(s_pos, axis = 1L) - s_pos) * dk_c
 
       u  <- pf * Km1_c

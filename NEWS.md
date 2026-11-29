@@ -1,3 +1,46 @@
+# soilFlux (development version, to be 0.2.0)
+
+Corrections prompted by an external review of the accompanying article.
+**Default training behaviour changes**, so results from earlier versions
+will not reproduce under these defaults; every old behaviour remains
+available through an argument, listed with each item.
+
+## Bug fixes that change fitted results
+
+* **The wet/dry data split put every measured point on the dry side.**
+  `wet_split_cm` defaulted to `4.2` and was read, correctly, as centimetres
+  of head: pF 0.62. Measured retention data start near pF 1.8, so the
+  "wet" term was always empty and the data loss was `lambda_dry` (10) times
+  the MSE. The intended split, at pF 4.2, is `10^4.2` cm. The default is now
+  `wet_split_cm = NULL`: a single data term with every observation weighted
+  equally. This changes the balance between the data term and the physics
+  residuals by a factor of ten. Old: `wet_split_cm = 4.2`.
+
+* **S1 could not see what it was meant to penalise.** The monotone head is
+  piecewise linear between knots, so its analytic second derivative is zero
+  inside every segment; the autodiff `|d2 theta / d pF2|` that S1 computed at
+  random points was therefore blind to changes of slope, which happen only
+  at the knots. A curve with a kink in the dry range scored exactly zero.
+  S1 is now a discrete second difference at the knot positions inside
+  `[pF_lin_min, pF_lin_max]`, in the same units, at about the same cost.
+
+* **Collocation points were drawn once and from impossible soils.** They
+  were sampled before the training loop and never redrawn, and each
+  covariate was drawn independently over its range, so sand + silt + clay did
+  not sum to 100. `fit_swrc()` now redraws them every epoch
+  (`resample_colloc = TRUE`) from whole rows of the training data
+  (`colloc_covariates = "rows"`). Old: `resample_colloc = FALSE`,
+  `colloc_covariates = "uniform"`.
+
+## New
+
+* `build_swrc_model()` and `fit_swrc()` gain `free_head = "integral"`: the
+  monotone integral construction with only the sign constraint on its
+  increments removed. The existing sigmoid control differs from the
+  monotone head in its read-out and bounds as well as in monotonicity; this
+  one differs in monotonicity alone. `predict_theta_s()` works on it, and
+  `save_swrc_model()` / `load_swrc_model()` carry the choice.
+
 # soilFlux 0.1.10 (development)
 
 Documentation corrections found while tidying the repository. No code

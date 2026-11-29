@@ -18,8 +18,11 @@ NULL
 #' @param optimizer    A Keras/TF optimizer (e.g. `tf$keras$optimizers$Adam`).
 #' @param lambda_wet   Weight for wet-end data loss (default `1.0`).
 #' @param lambda_dry   Weight for dry-end data loss (default `10.0`).
-#' @param wet_split_cm Matric head threshold (cm) separating wet/dry
-#'   (default `4.2`).
+#' @param wet_split_cm Matric head threshold, in centimetres, separating
+#'   wet from dry observations, or `NULL` (default) for a single data term
+#'   with every observation weighted equally. Before 0.2.0 the default was
+#'   `4.2`, read as 4.2 cm (pF 0.62), which put every measured point on the
+#'   dry side; a split at pF 4.2 is `10^4.2` cm.
 #' @param lambda3      S1 linearity weight (default `1.0`).
 #' @param lambda4      S2 non-negativity weight (default `1000.0`).
 #' @param lambda5      S3 non-positivity weight (default `1000.0`).
@@ -30,6 +33,8 @@ NULL
 #'   [residual_to_tensors()]).
 #' @param pf_left      Left boundary of pF domain (default `-2`).
 #' @param pf_right     Right boundary of pF domain (default `7.6`).
+#' @param pF_lin_min,pF_lin_max pF range over which S1 enforces dry-end
+#'   linearity (defaults `5.0`, `7.6`).
 #'
 #' @return A function `f(Xseq, pf_norm_obs, y, sw)` that performs one
 #'   gradient step and returns a named list of loss scalars.
@@ -38,7 +43,7 @@ NULL
 make_train_step <- function(theta_model, optimizer,
                             lambda_wet   = 1.0,
                             lambda_dry   = 10.0,
-                            wet_split_cm = 4.2,
+                            wet_split_cm = NULL,
                             lambda3      = 1.0,
                             lambda4      = 1000.0,
                             lambda5      = 1000.0,
@@ -46,13 +51,20 @@ make_train_step <- function(theta_model, optimizer,
                             s3_form      = c("inequality", "equality"),
                             res_tensors,
                             pf_left      = -2.0,
-                            pf_right     =  7.6) {
+                            pf_right     =  7.6,
+                            pF_lin_min   = 5.0,
+                            pF_lin_max   = 7.6) {
   tf      <- tensorflow::tf
   s3_form <- match.arg(s3_form)
+  ## NULL: a single data term, every observation weighted equally. A
+  ## threshold is in centimetres of head; the pre-0.2.0 default of 4.2 cm
+  ## (pF 0.62) sent every measured point to the dry term.
+  single  <- is.null(wet_split_cm)
 
   pf_left_tf  <- tf$constant(as.numeric(pf_left),  tf$float32)
   pf_right_tf <- tf$constant(as.numeric(pf_right), tf$float32)
-  pf_wet_tf   <- tf$constant(log10(as.numeric(wet_split_cm)), tf$float32)
+  pf_wet_tf   <- if (single) NULL else
+    tf$constant(log10(as.numeric(wet_split_cm)), tf$float32)
   lam_w <- tf$constant(as.numeric(lambda_wet), tf$float32)
   lam_d <- tf$constant(as.numeric(lambda_dry), tf$float32)
 
@@ -60,14 +72,17 @@ make_train_step <- function(theta_model, optimizer,
     theta_true <- y[, 1L, drop = FALSE]
     swv        <- tf$reshape(tf$cast(sw, tf$float32), shape = c(-1L, 1L))
     pf_real    <- pf_left_tf + pf_norm_obs * (pf_right_tf - pf_left_tf)
-    wet_mask   <- tf$cast(pf_real <= pf_wet_tf, tf$float32)
-    dry_mask   <- 1.0 - wet_mask
+    wet_mask   <- if (single) NULL else tf$cast(pf_real <= pf_wet_tf, tf$float32)
+    dry_mask   <- if (single) NULL else 1.0 - wet_mask
 
     with(tf$GradientTape() %as% tape, {
       pred      <- theta_model(list(Xseq, pf_norm_obs), training = TRUE)
       theta_hat <- pred[, 1L, drop = FALSE]
       err2      <- tf$square(theta_true - theta_hat)
 
+      if (single) {
+        L_data <- tf$reduce_sum(err2 * swv) / (tf$reduce_sum(swv) + 1e-6)
+      } else {
       wet_sum <- tf$reduce_sum(wet_mask * swv)
       dry_sum <- tf$reduce_sum(dry_mask * swv)
 
@@ -82,6 +97,7 @@ make_train_step <- function(theta_model, optimizer,
         tf$constant(0.0, tf$float32)
       )
       L_data <- lam_w * L_wet + lam_d * L_dry
+      }
 
       phys <- compute_physics_loss(
         theta_model = theta_model,
@@ -93,7 +109,9 @@ make_train_step <- function(theta_model, optimizer,
         s3_form     = s3_form,
         pf_left     = pf_left,
         pf_right    = pf_right,
-        training    = TRUE
+        training    = TRUE,
+        pF_lin_min  = pF_lin_min,
+        pF_lin_max  = pF_lin_max
       )
       loss <- L_data + phys$L_phys
     })
@@ -161,7 +179,11 @@ make_train_step <- function(theta_model, optimizer,
 #'   (default, reproducing Norouzi et al. 2025) or `"equality"`, which pins
 #'   theta(pF1) at zero instead of merely bounding it above. See
 #'   [compute_physics_loss()] for why the two differ in their consequences.
-#' @param wet_split_cm Matric head (cm) separating wet/dry end (default `4.2`).
+#' @param wet_split_cm Matric head threshold, in centimetres, separating
+#'   wet from dry observations, or `NULL` (default) for a single data term
+#'   with every observation weighted equally. Before 0.2.0 the default was
+#'   `4.2`, read as 4.2 cm (pF 0.62), which put every measured point on the
+#'   dry side; a split at pF 4.2 is `10^4.2` cm.
 #' @param w_wet        Per-observation sample weight for wet observations
 #'   (default `1.0`). Note that this is a *second* wet/dry weighting: it is
 #'   applied to each observation inside the data loss, which `lambdas`
@@ -176,6 +198,15 @@ make_train_step <- function(theta_model, optimizer,
 #' @param pf_right     Right pF domain boundary (default `7.6`).
 #' @param seed         Random seed (default `123`).
 #' @param verbose      Logical; print progress (default `TRUE`).
+#' @param free_head    Output head when `monotone = FALSE`: `"sigmoid"`
+#'   (default) or `"integral"`, the monotone construction without the sign
+#'   constraint. See [build_swrc_model()].
+#' @param resample_colloc Logical. Redraw the physics collocation points at
+#'   every epoch (default `TRUE`); `FALSE` draws them once, as before 0.2.0.
+#' @param colloc_covariates How collocation covariates are drawn: `"rows"`
+#'   (default) resamples real training rows, preserving texture closure and
+#'   covariate structure; `"uniform"` draws each covariate independently
+#'   over its range, as before 0.2.0.
 #'
 #' @return An S3 object of class `swrc_fit`, a named list containing:
 #'   \describe{
@@ -248,13 +279,18 @@ fit_swrc <- function(train_df,
                      pF0_pos      = 6.2,  pF1_neg    = 7.6,
                      pF_sat_min   = -2.0, pF_sat_max = -0.3,
                      s3_form      = c("inequality", "equality"),
-                     wet_split_cm = 4.2,
+                     wet_split_cm = NULL,
                      w_wet        = 1.0,
                      w_dry        = 1.0,
                      pf_left      = -2.0,
                      pf_right     =  7.6,
                      seed         = 123L,
-                     verbose      = TRUE) {
+                     verbose      = TRUE,
+                     free_head    = c("sigmoid", "integral"),
+                     resample_colloc   = TRUE,
+                     colloc_covariates = c("rows", "uniform")) {
+  free_head         <- match.arg(free_head)
+  colloc_covariates <- match.arg(colloc_covariates)
 
   ## Validate before touching reticulate: `tensorflow::tf` initialises Python,
   ## so checking arguments first means a bad call is rejected with a useful
@@ -270,7 +306,9 @@ fit_swrc <- function(train_df,
     is.data.frame(train_df),
     length(x_inputs) >= 1L,
     is.null(val_df) || is.data.frame(val_df),
-    is.logical(monotone), length(monotone) == 1L, !is.na(monotone)
+    is.logical(monotone), length(monotone) == 1L, !is.na(monotone),
+    is.logical(resample_colloc), length(resample_colloc) == 1L,
+    !is.na(resample_colloc)
   )
 
   set.seed(seed)
@@ -301,7 +339,7 @@ fit_swrc <- function(train_df,
   # --- Build model ---
   mods        <- build_swrc_model(n_covariates = length(x_inputs),
                                   hidden = hidden, dropout = dropout, K = K,
-                                  monotone = monotone)
+                                  monotone = monotone, free_head = free_head)
   theta_model <- mods$theta_model
   dk          <- mods$dk
   optimizer   <- tf$keras$optimizers$Adam(learning_rate = lr, clipnorm = 1.0)
@@ -310,37 +348,42 @@ fit_swrc <- function(train_df,
   train_raw <- as.data.frame(
     lapply(train_df[, x_inputs, drop = FALSE], as.numeric)
   )
-  res_sets <- build_residual_sets(
-    df_raw     = train_raw, x_inputs = x_inputs,
-    S1 = S1, S2 = S2, S3 = S3, S4 = S4,
-    pF_lin_min = pF_lin_min, pF_lin_max = pF_lin_max,
-    pF0_pos    = pF0_pos,    pF1_neg    = pF1_neg,
-    pF_sat_min = pF_sat_min, pF_sat_max = pF_sat_max,
-    seed       = seed
-  )
-  res_tensors <- list(
-    set1 = residual_to_tensors(res_sets$set1, scaler, K, knot_grid, pf_left, pf_right),
-    set2 = residual_to_tensors(res_sets$set2, scaler, K, knot_grid, pf_left, pf_right),
-    set3 = residual_to_tensors(res_sets$set3, scaler, K, knot_grid, pf_left, pf_right),
-    set4 = residual_to_tensors(res_sets$set4, scaler, K, knot_grid, pf_left, pf_right)
-  )
-
-  # --- Create train step ---
-  train_step <- make_train_step(
-    theta_model  = theta_model,
-    optimizer    = optimizer,
-    lambda_wet   = lambdas$lambda_wet,
-    lambda_dry   = lambdas$lambda_dry,
-    wet_split_cm = wet_split_cm,
-    lambda3      = lambdas$lambda3,
-    lambda4      = lambdas$lambda4,
-    lambda5      = lambdas$lambda5,
-    lambda6      = lambdas$lambda6,
-    s3_form      = s3_form,
-    res_tensors  = res_tensors,
-    pf_left      = pf_left,
-    pf_right     = pf_right
-  )
+  ## The collocation points are drawn afresh every epoch when
+  ## resample_colloc = TRUE (the default from 0.2.0), so the residuals are
+  ## enforced over the domain rather than at one fixed set of points the
+  ## network can learn around. Before 0.2.0 they were drawn once, before the
+  ## loop. The optimizer is created once and keeps its state across epochs.
+  step_for <- function(ep_seed) {
+    rs <- build_residual_sets(
+      df_raw     = train_raw, x_inputs = x_inputs,
+      S1 = S1, S2 = S2, S3 = S3, S4 = S4,
+      pF_lin_min = pF_lin_min, pF_lin_max = pF_lin_max,
+      pF0_pos    = pF0_pos,    pF1_neg    = pF1_neg,
+      pF_sat_min = pF_sat_min, pF_sat_max = pF_sat_max,
+      seed       = ep_seed,    covariates = colloc_covariates
+    )
+    rt <- lapply(rs[c("set1", "set2", "set3", "set4")], residual_to_tensors,
+                 scaler = scaler, K = K, knot_grid = knot_grid,
+                 pf_left = pf_left, pf_right = pf_right)
+    make_train_step(
+      theta_model  = theta_model,
+      optimizer    = optimizer,
+      lambda_wet   = lambdas$lambda_wet,
+      lambda_dry   = lambdas$lambda_dry,
+      wet_split_cm = wet_split_cm,
+      lambda3      = lambdas$lambda3,
+      lambda4      = lambdas$lambda4,
+      lambda5      = lambdas$lambda5,
+      lambda6      = lambdas$lambda6,
+      s3_form      = s3_form,
+      res_tensors  = rt,
+      pf_left      = pf_left,
+      pf_right     = pf_right,
+      pF_lin_min   = pF_lin_min,
+      pF_lin_max   = pF_lin_max
+    )
+  }
+  train_step <- step_for(seed)
 
   # Convert training tensors
   Xtr  <- tf$constant(tr$Xseq, "float32")
@@ -369,6 +412,7 @@ fit_swrc <- function(train_df,
   history_rows <- list()
 
   for (ep in seq_len(epochs)) {
+    if (resample_colloc && ep > 1L) train_step <- step_for(seed + ep)
     idx <- sample.int(n_tr, n_tr, replace = FALSE)
     ep_loss <- 0; ep_data <- 0; ep_phys <- 0
 
@@ -456,6 +500,7 @@ fit_swrc <- function(train_df,
       theta_model  = theta_model,
       param_model  = mods$param_model,
       monotone     = monotone,
+      free_head    = free_head,
       hidden       = hidden,
       dropout      = dropout,
       x_inputs     = x_inputs,
@@ -469,6 +514,9 @@ fit_swrc <- function(train_df,
       best_epoch   = best_ep,
       lambdas      = lambdas,
       s3_form      = s3_form,
+      wet_split_cm = wet_split_cm,
+      resample_colloc   = resample_colloc,
+      colloc_covariates = colloc_covariates,
       history      = history
     ),
     class = "swrc_fit"
@@ -483,9 +531,11 @@ fit_swrc <- function(train_df,
 #' @export
 print.swrc_fit <- function(x, ...) {
   cat("CNN1D SWRC fit (Norouzi et al. 2025)\n")
-  cat("  Head       :", if (isFALSE(x$monotone))
-        "free (ablation; theta_s is NOT identified)" else
-        "monotone integral", "\n")
+  cat("  Head       :", if (isFALSE(x$monotone)) {
+        if (identical(x$free_head, "integral"))
+          "signed integral (ablation: no sign constraint)" else
+          "free sigmoid (ablation; theta_s is NOT identified)"
+      } else "monotone integral", "\n")
   cat("  Covariates :", paste(x$x_inputs, collapse = ", "), "\n")
   cat("  K (knots)  :", x$K, "\n")
   cat("  Best epoch :", x$best_epoch, "\n")
@@ -505,9 +555,11 @@ print.swrc_fit <- function(x, ...) {
 #' @export
 summary.swrc_fit <- function(object, ...) {
   cat("=== soilFlux: swrc_fit object ===\n")
-  cat("Output head :", if (isFALSE(object$monotone))
-        "free (ablation; theta_s is NOT identified)" else
-        "monotone integral", "\n")
+  cat("Output head :", if (isFALSE(object$monotone)) {
+        if (identical(object$free_head, "integral"))
+          "signed integral (ablation: no sign constraint)" else
+          "free sigmoid (ablation; theta_s is NOT identified)"
+      } else "monotone integral", "\n")
   cat("Covariates  :", paste(object$x_inputs, collapse = ", "), "\n")
   cat("Knots (K)   :", object$K, "\n")
   cat("Best epoch  :", object$best_epoch, "\n")

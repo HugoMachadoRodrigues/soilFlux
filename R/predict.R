@@ -231,7 +231,11 @@ predict_theta_s <- function(object, newdata) {
   ## theta_s and nothing in the loss supervises it, so that branch of the
   ## network receives no gradient and keeps its random initialisation.
   ## Returning it would be returning noise, so refuse instead.
-  if (isFALSE(object$monotone))
+  ## The integral free head (0.2.0) does pass through theta_s at the left
+  ## end of the domain, so theta_s is identified there; only the sigmoid
+  ## head bypasses it. A NULL free_head is a pre-0.2.0 fit: sigmoid.
+  if (isFALSE(object$monotone) &&
+      !identical(object$free_head, "integral"))
     rlang::abort(paste0(
       "theta_s is not identified in a model fitted with monotone = FALSE: ",
       "the free output head bypasses it, so it receives no gradient and ",

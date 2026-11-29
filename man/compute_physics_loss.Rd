@@ -14,7 +14,9 @@ compute_physics_loss(
   s3_form = c("inequality", "equality"),
   pf_left = -2,
   pf_right = 7.6,
-  training = TRUE
+  training = TRUE,
+  pF_lin_min = 5,
+  pF_lin_max = 7.6
 )
 }
 \arguments{
@@ -57,6 +59,10 @@ from the null one -- only the data term does.}
 \item{pf_right}{Right boundary (default 7.6).}
 
 \item{training}{Logical passed to the model call (default \code{TRUE}).}
+
+\item{pF_lin_min, pF_lin_max}{pF range of the S1 linearity term (defaults
+\code{5.0}, \code{7.6}). S1 is evaluated as a discrete second difference at the
+knot positions inside this range.}
 }
 \value{
 A named list of TensorFlow scalars:

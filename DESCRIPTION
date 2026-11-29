@@ -1,6 +1,6 @@
 Package: soilFlux
 Title: Physics-Informed Neural Networks for Soil Water Retention Curves
-Version: 0.1.10
+Version: 0.1.10.9000
 Authors@R:
     person(
       "Hugo", "Rodrigues",

@@ -74,6 +74,9 @@ norouzi_lambdas <- function(config = c("norouzi", "smooth")) {
 #' @param pF_sat_min  Lower pF for the S4 plateau constraint (default -2.0).
 #' @param pF_sat_max  Upper pF for the S4 plateau constraint (default -0.3).
 #' @param seed     Integer random seed (default 123).
+#' @param covariates `"rows"` (default) samples whole covariate vectors from
+#'   `df_raw`; `"uniform"` draws each covariate independently over its range
+#'   (the pre-0.2.0 behaviour, which breaks sand + silt + clay = 100).
 #'
 #' @return A named list with four data frames: `set1`, `set2`, `set3`,
 #'   `set4`. Each data frame has one row per collocation point, with columns
@@ -96,7 +99,9 @@ build_residual_sets <- function(df_raw, x_inputs,
                                 pF_lin_min = 5.0,  pF_lin_max = 7.6,
                                 pF0_pos    = 6.2,  pF1_neg    = 7.6,
                                 pF_sat_min = -2.0, pF_sat_max = -0.3,
-                                seed = 123L) {
+                                seed = 123L,
+                                covariates = c("rows", "uniform")) {
+  covariates <- match.arg(covariates)
   set.seed(seed)
   df_num <- as.data.frame(lapply(df_raw[, x_inputs, drop = FALSE], as.numeric))
   mins   <- vapply(df_num, min, numeric(1L), na.rm = TRUE)
@@ -114,9 +119,16 @@ build_residual_sets <- function(df_raw, x_inputs,
       names(X) <- c(x_inputs, "pF")
       return(X)
     }
-    X <- vapply(seq_along(x_inputs), function(j)
-      stats::runif(n, mins[j], maxs[j]), numeric(n))
-    X <- as.data.frame(X)
+    ## "rows" draws whole covariate vectors from the training data, so a
+    ## collocation point is a soil that exists: sand + silt + clay = 100 and
+    ## the joint structure of texture, carbon and density is preserved.
+    ## "uniform" is the pre-0.2.0 behaviour, kept for replication: each
+    ## covariate independently uniform on its range, which breaks both.
+    X <- if (covariates == "rows")
+      df_num[sample.int(nrow(df_num), n, replace = TRUE), , drop = FALSE]
+    else as.data.frame(vapply(seq_along(x_inputs), function(j)
+      stats::runif(n, mins[j], maxs[j]), numeric(n)))
+    X <- as.data.frame(X); rownames(X) <- NULL
     names(X) <- x_inputs
     X$pF <- if (length(pf) == 1L) rep(pf, n) else pf
     X
@@ -243,6 +255,9 @@ residual_to_tensors <- function(df_res, scaler,
 #' @param pf_left   Left boundary of the normalised pF domain (default -2).
 #' @param pf_right  Right boundary (default 7.6).
 #' @param training  Logical passed to the model call (default `TRUE`).
+#' @param pF_lin_min,pF_lin_max pF range of the S1 linearity term (defaults
+#'   `5.0`, `7.6`). S1 is evaluated as a discrete second difference at the
+#'   knot positions inside this range.
 #'
 #' @return A named list of TensorFlow scalars:
 #'   `L_phys`, `L_lin`, `L_pos`, `L_neg`, `L_sat`.
@@ -277,7 +292,9 @@ compute_physics_loss <- function(theta_model, res_tensors,
                                  s3_form  = c("inequality", "equality"),
                                  pf_left  = -2.0,
                                  pf_right =  7.6,
-                                 training = TRUE) {
+                                 training = TRUE,
+                                 pF_lin_min = 5.0,
+                                 pF_lin_max = 7.6) {
   tf      <- tensorflow::tf
   relu    <- tf$nn$relu
   s3_form <- match.arg(s3_form)
@@ -299,20 +316,36 @@ compute_physics_loss <- function(theta_model, res_tensors,
   n1 <- n_pts(res_tensors$set1$pf); n2 <- n_pts(res_tensors$set2$pf)
   n3 <- n_pts(res_tensors$set3$pf); n4 <- n_pts(res_tensors$set4$pf)
 
-  # --- S1: dry-end linearity |d2theta/dpF2| ---
+  # --- S1: dry-end linearity, as a DISCRETE second difference ---
+  ## The monotone head is piecewise linear between knots, so its analytic
+  ## second derivative is zero inside every segment and undefined at the
+  ## knots: an autodiff |d2theta/dpF2| at random points sees nothing, and
+  ## before 0.2.0 that is what S1 computed. Theta is instead evaluated at
+  ## the knot positions inside [pF_lin_min, pF_lin_max] and the second
+  ## difference taken there, which for a piecewise-linear curve is exactly
+  ## the change of slope at each knot, and for a smooth one is the usual
+  ## finite-difference second derivative. Same units as before (per pF^2).
+  ## The number of evaluated points is kept near S1, so the cost is too.
   L_lin <- if (isTRUE(n1 == 0L)) zero else {
     X1  <- res_tensors$set1$Xseq
-    pf1 <- res_tensors$set1$pf
-    with(tf$GradientTape(persistent = TRUE) %as% t2, {
-      t2$watch(pf1)
-      with(tf$GradientTape() %as% t1, {
-        t1$watch(pf1)
-        th1 <- theta_model(list(X1, pf1), training = training)[, 1L, drop = FALSE]
-      })
-      d1 <- safe_grad(t1, th1, pf1)
-    })
-    d2 <- safe_grad(t2, d1, pf1)
-    tf$reduce_mean(tf$abs(d2 * sc2))
+    Kk  <- as.integer(X1$shape$as_list()[[2]])
+    kg  <- seq(0, 1, length.out = Kk)
+    pr  <- pf_left + kg * rng_pf
+    sel <- kg[pr >= pF_lin_min - 1e-9 & pr <= pF_lin_max + 1e-9]
+    G   <- length(sel)
+    if (G < 3L) zero else {
+      nr  <- min(n1, max(1L, as.integer(ceiling(n1 / G))))
+      Xs  <- tf$gather(X1, 0:(nr - 1L))
+      Xr  <- tf$`repeat`(Xs, repeats = G, axis = 0L)
+      pfg <- tf$constant(matrix(rep(sel, times = nr), ncol = 1L), tf$float32)
+      th  <- theta_model(list(Xr, pfg), training = training)[, 1L, drop = FALSE]
+      th  <- tf$reshape(th, c(nr, G))
+      h   <- rng_pf / (Kk - 1)
+      d2  <- tf$gather(th, 2:(G - 1L), axis = 1L) -
+             2 * tf$gather(th, 1:(G - 2L), axis = 1L) +
+             tf$gather(th, 0:(G - 3L), axis = 1L)
+      tf$reduce_mean(tf$abs(d2)) / tf$constant(h^2, tf$float32)
+    }
   }
 
   # --- S2: theta(pF0) >= 0 ---

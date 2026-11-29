@@ -17,7 +17,8 @@ build_residual_sets(
   pF1_neg = 7.6,
   pF_sat_min = -2,
   pF_sat_max = -0.3,
-  seed = 123L
+  seed = 123L,
+  covariates = c("rows", "uniform")
 )
 }
 \arguments{
@@ -46,6 +47,10 @@ build_residual_sets(
 \item{pF_sat_max}{Upper pF for the S4 plateau constraint (default -0.3).}
 
 \item{seed}{Integer random seed (default 123).}
+
+\item{covariates}{\code{"rows"} (default) samples whole covariate vectors from
+\code{df_raw}; \code{"uniform"} draws each covariate independently over its range
+(the pre-0.2.0 behaviour, which breaks sand + silt + clay = 100).}
 }
 \value{
 A named list with four data frames: \code{set1}, \code{set2}, \code{set3},

@@ -28,13 +28,16 @@ fit_swrc(
   pF_sat_min = -2,
   pF_sat_max = -0.3,
   s3_form = c("inequality", "equality"),
-  wet_split_cm = 4.2,
+  wet_split_cm = NULL,
   w_wet = 1,
   w_dry = 1,
   pf_left = -2,
   pf_right = 7.6,
   seed = 123L,
-  verbose = TRUE
+  verbose = TRUE,
+  free_head = c("sigmoid", "integral"),
+  resample_colloc = TRUE,
+  colloc_covariates = c("rows", "uniform")
 )
 }
 \arguments{
@@ -92,7 +95,11 @@ to generate (default: \code{norouzi_lambdas("norouzi")}).}
 theta(pF1) at zero instead of merely bounding it above. See
 \code{\link[=compute_physics_loss]{compute_physics_loss()}} for why the two differ in their consequences.}
 
-\item{wet_split_cm}{Matric head (cm) separating wet/dry end (default \code{4.2}).}
+\item{wet_split_cm}{Matric head threshold, in centimetres, separating
+wet from dry observations, or \code{NULL} (default) for a single data term
+with every observation weighted equally. Before 0.2.0 the default was
+\code{4.2}, read as 4.2 cm (pF 0.62), which put every measured point on the
+dry side; a split at pF 4.2 is \code{10^4.2} cm.}
 
 \item{w_wet}{Per-observation sample weight for wet observations
 (default \code{1.0}). Note that this is a \emph{second} wet/dry weighting: it is
@@ -113,6 +120,18 @@ dry end a hundredfold, not tenfold.}
 \item{seed}{Random seed (default \code{123}).}
 
 \item{verbose}{Logical; print progress (default \code{TRUE}).}
+
+\item{free_head}{Output head when \code{monotone = FALSE}: \code{"sigmoid"}
+(default) or \code{"integral"}, the monotone construction without the sign
+constraint. See \code{\link[=build_swrc_model]{build_swrc_model()}}.}
+
+\item{resample_colloc}{Logical. Redraw the physics collocation points at
+every epoch (default \code{TRUE}); \code{FALSE} draws them once, as before 0.2.0.}
+
+\item{colloc_covariates}{How collocation covariates are drawn: \code{"rows"}
+(default) resamples real training rows, preserving texture closure and
+covariate structure; \code{"uniform"} draws each covariate independently
+over its range, as before 0.2.0.}
 }
 \value{
 An S3 object of class \code{swrc_fit}, a named list containing:

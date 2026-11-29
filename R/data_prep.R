@@ -125,8 +125,11 @@ prepare_swrc_data <- function(df,
 #'   `seq(0, 1, length.out = K)`).
 #' @param pf_left      Left boundary of the pF domain (default `-2`).
 #' @param pf_right     Right boundary of the pF domain (default `7.6`).
-#' @param wet_split_cm Matric head threshold (cm) separating wet / dry end
-#'   (default `4.2`, corresponding to pF approximately 0.62).
+#' @param wet_split_cm Matric head threshold, in centimetres, separating
+#'   wet from dry observations, or `NULL` (default) for a single data term
+#'   with every observation weighted equally. Before 0.2.0 the default was
+#'   `4.2`, read as 4.2 cm (pF 0.62), which put every measured point on the
+#'   dry side; a split at pF 4.2 is `10^4.2` cm.
 #' @param w_wet        Sample weight for wet-end observations (default `1`).
 #' @param w_dry        Sample weight for dry-end observations (default `1`).
 #'
@@ -164,7 +167,7 @@ make_obs_matrices <- function(df, x_inputs, scaler,
                               knot_grid    = seq(0, 1, length.out = K),
                               pf_left      = -2.0,
                               pf_right     =  7.6,
-                              wet_split_cm = 4.2,
+                              wet_split_cm = NULL,
                               w_wet        = 1.0,
                               w_dry        = 1.0) {
   K <- as.integer(K)
@@ -219,7 +222,11 @@ make_obs_matrices <- function(df, x_inputs, scaler,
   y_theta <- as.numeric(df$theta_n)
   y_max   <- as.numeric(df$theta_max_n)
   y_max[!is.finite(y_max)] <- y_theta[!is.finite(y_max)]
-  w       <- ifelse(h <= wet_split_cm, w_wet, w_dry)
+  ## NULL (the default) weights every observation equally: one data term.
+  ## The old default of 4.2 was read as centimetres (pF 0.62), which put
+  ## every measured point on the dry side; see NEWS for 0.2.0.
+  w       <- if (is.null(wet_split_cm)) rep(1, length(h))
+             else ifelse(h <= wet_split_cm, w_wet, w_dry)
 
   ## `rows_kept` indexes into the df that was passed in, so a caller that
   ## needs to align these matrices back to its own data frame can, even
