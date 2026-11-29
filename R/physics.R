@@ -80,7 +80,6 @@ norouzi_lambdas <- function(config = c("norouzi", "smooth")) {
 #'   and a `pF` column.
 #'
 #' @examples
-#' \dontrun{
 #' df <- data.frame(
 #'   clay       = c(20, 30, 10),
 #'   silt       = c(30, 40, 20),
@@ -89,7 +88,6 @@ norouzi_lambdas <- function(config = c("norouzi", "smooth")) {
 #' )
 #' sets <- build_residual_sets(df, c("clay", "silt", "sand_total", "Depth_num"),
 #'                             S1 = 50L, S2 = 20L, S3 = 20L, S4 = 50L)
-#' }
 #'
 #' @export
 build_residual_sets <- function(df_raw, x_inputs,
@@ -152,7 +150,7 @@ build_residual_sets <- function(df_raw, x_inputs,
 #'   }
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' if (reticulate::py_module_available("tensorflow")) {
 #'   df <- prepare_swrc_data(swrc_example, depth_col = "depth")
 #'   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
@@ -249,7 +247,7 @@ residual_to_tensors <- function(df_res, scaler,
 #'   `L_phys`, `L_lin`, `L_pos`, `L_neg`, `L_sat`.
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' if (reticulate::py_module_available("tensorflow")) {
 #'   df <- prepare_swrc_data(swrc_example, depth_col = "depth")
 #'   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")

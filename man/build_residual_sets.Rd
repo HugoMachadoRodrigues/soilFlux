@@ -59,7 +59,6 @@ and associated pF values) used to evaluate the physics constraints during
 training.
 }
 \examples{
-\dontrun{
 df <- data.frame(
   clay       = c(20, 30, 10),
   silt       = c(30, 40, 20),
@@ -68,6 +67,5 @@ df <- data.frame(
 )
 sets <- build_residual_sets(df, c("clay", "silt", "sand_total", "Depth_num"),
                             S1 = 50L, S2 = 20L, S3 = 20L, S4 = 50L)
-}
 
 }

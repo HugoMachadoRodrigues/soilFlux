@@ -75,7 +75,7 @@ near zero in the saturated plateau \eqn{pF \in [-2, -0.3]}.}
 }
 }
 \examples{
-\dontrun{
+\donttest{
 if (reticulate::py_module_available("tensorflow")) {
   df <- prepare_swrc_data(swrc_example, depth_col = "depth")
   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")

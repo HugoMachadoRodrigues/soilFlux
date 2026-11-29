@@ -1,3 +1,31 @@
+# soilFlux 0.1.9
+
+Restores the example style CRAN asked for and accepted, which the package
+had silently reverted, and makes five examples run that were hidden for no
+reason.
+
+## Documentation
+
+* **`\dontrun{}` is gone again.** The CRAN reviewer of the 0.1.5 submission
+  asked for `\donttest{}` instead of `\dontrun{}`; 0.1.5 complied and was
+  accepted on 2026-03-26. Commit 84c93d3, titled "Fix R CMD check errors",
+  then reverted all of it, so by 0.1.8 the package carried 15 `\dontrun{}`
+  blocks and none at all in `\donttest{}` -- a regression against a point
+  already settled with CRAN. All ten blocks that need TensorFlow are now
+  `\donttest{}` and every one of them is wrapped in
+  `if (reticulate::py_module_available("tensorflow"))`, so on a machine
+  without TensorFlow they are no-ops rather than failures.
+
+* **Five examples now simply run.** `prepare_swrc_data()`,
+  `build_residual_sets()`, `plot_swrc()`, `plot_pred_obs()` and
+  `plot_swrc_metrics()` were wrapped in `\dontrun{}` although none of them
+  needs TensorFlow. Timed before unwrapping, they take 0.01 s to 0.18 s.
+  They are ordinary executable examples now, and are checked on every run.
+
+* `build_swrc_model()`'s example gained the TensorFlow guard the others
+  had. It was the only block that both required TensorFlow and lacked one,
+  which would have turned it from a skipped example into a failing one.
+
 # soilFlux 0.1.8
 
 Fixes a silent training failure and three false claims on the package's

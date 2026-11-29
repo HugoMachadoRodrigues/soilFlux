@@ -40,7 +40,7 @@ and builds the 3-D sequence array \code{Xseq} (shape \verb{[N, K, p+1]}) and
 the \code{pf} tensor (shape \verb{[N, 1]}) needed by the CNN1D model.
 }
 \examples{
-\dontrun{
+\donttest{
 if (reticulate::py_module_available("tensorflow")) {
   df <- prepare_swrc_data(swrc_example, depth_col = "depth")
   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")

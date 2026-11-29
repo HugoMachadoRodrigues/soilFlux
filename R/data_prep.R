@@ -34,7 +34,6 @@ NULL
 #'   `theta_max_n` (per-profile maximum theta).
 #'
 #' @examples
-#' \dontrun{
 #' df <- data.frame(
 #'   ID           = rep("P01", 3),
 #'   sand_pct     = c(50, 50, 50),
@@ -49,7 +48,6 @@ NULL
 #' df_prep <- prepare_swrc_data(df,
 #'   x_cols = c(PEDON_ID = "ID", sand = "sand_pct", bd = "bd_gcc",
 #'              water_content = "theta"))
-#' }
 #'
 #' @importFrom dplyr mutate group_by ungroup select left_join
 #' @importFrom tidyr drop_na

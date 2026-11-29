@@ -197,27 +197,36 @@ make_train_step <- function(theta_model, optimizer,
 #'   }
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' if (reticulate::py_module_available("tensorflow")) {
-#'   df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#'   # Deliberately small and fast: 20 pedons, K = 16, 50 collocation
+#'   # points per residual set, 2 epochs. These settings demonstrate the
+#'   # interface and fit nothing worth using; the vignette has a realistic
+#'   # configuration.
+#'   d  <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#'   d  <- d[d$PEDON_ID %in% utils::head(unique(d$PEDON_ID), 20L), ]
 #'   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+#'   SM <- list(K = 16L, S1 = 50L, S2 = 50L, S3 = 50L, S4 = 50L,
+#'              epochs = 2L, verbose = FALSE)
 #'
 #'   # Published configuration: monotone head, inequality S3.
-#'   fit <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE)
+#'   fit <- do.call(fit_swrc, c(list(train_df = d, x_inputs = x), SM))
 #'   fit
 #'
 #'   # S3 as an equality instead. The published inequality is satisfied by
 #'   # any non-positive value, so under a decreasing curve it drives the
 #'   # whole dry end below zero and collides with S2; the equality pins
 #'   # theta(pF 7.6) at zero and removes that conflict.
-#'   eq <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE,
-#'                  s3_form = "equality")
+#'   eq <- do.call(fit_swrc,
+#'                 c(list(train_df = d, x_inputs = x,
+#'                        s3_form = "equality"), SM))
 #'
 #'   # Ablation control: same backbone, free output head. Use it to measure
 #'   # what the monotone architecture contributes; it is not a modelling
 #'   # recommendation, and theta_s is not identified in such a fit.
-#'   free <- fit_swrc(df, x_inputs = x, epochs = 2L, verbose = FALSE,
-#'                    monotone = FALSE)
+#'   free <- do.call(fit_swrc,
+#'                   c(list(train_df = d, x_inputs = x,
+#'                          monotone = FALSE), SM))
 #' }
 #' }
 #'

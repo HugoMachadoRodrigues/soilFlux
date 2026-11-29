@@ -1,32 +1,58 @@
-# CRAN submission comments — soilFlux 0.1.5
+# CRAN submission comments — soilFlux 0.1.9
 
-## Resubmission
+## Summary
 
-This is a resubmission addressing all points raised by the CRAN reviewer:
+This is an update to soilFlux 0.1.5, currently on CRAN (published
+2026-03-26). It fixes a bug that could return a silently unusable model,
+restores the `\donttest{}` example style requested during the 0.1.5 review,
+and corrects documentation that overstated the package's accuracy.
 
-1. **Single quotes in DESCRIPTION**: removed quotes around acronyms (`CNN1D-PINN`,
-   `SWRC`, `pF`). Single quotes are now used only for package/software names, as
-   required.
+## What changed since the version on CRAN
 
-2. **Reference linking in DESCRIPTION**: added `<doi:10.1029/2024WR038149>` to
-   the Norouzi et al. (2025) reference. Also corrected the journal name
-   (*Water Resources Research*, not *Journal of Hydrology*).
+### A silent failure in the main entry point
 
-3. **Missing `\value` tags**: added `\value` documentation to all flagged `.Rd`
-   files: `predict.Rd`, `predict.swrc_fit.Rd`, `print.swrc_fit.Rd`, and
-   `summary.swrc_fit.Rd`.
+`fit_swrc()` could return a model whose every weight was `NaN` without
+reporting anything. The data loss is a sum over each batch, so one
+non-finite target made the loss `NaN`, every gradient `NaN` and every
+weight `NaN` after a single step; the model then predicted `NaN` for every
+input. Early stopping could not intervene, because the running best starts
+at `Inf` and `NaN < Inf` is not `TRUE`, so no weights were ever stored and
+the restore step was a no-op.
 
-4. **`\dontrun{}` → `\donttest{}`**: replaced all occurrences of `\dontrun{}`
-   with `\donttest{}` throughout the package. Examples require TensorFlow/Python
-   at runtime but are not inherently unrunnable.
+The dataset shipped with the package, `swrc_example`, contains missing
+water contents by design, so the package's own first example reproduced
+this. `make_obs_matrices()` now drops rows with a missing covariate,
+`matric_head` or `theta_n` and says how many, and `fit_swrc()` aborts when
+an epoch loss is not finite.
 
-5. **Writing to home filespace (R/io.R)**: removed the default
-   `dir = "./models/swrc"` path from `save_swrc_model()`. The `dir` argument is
-   now required (no default). Examples use `tempdir()`.
+### Examples
+
+0.1.5 was accepted with `\donttest{}` throughout, as the reviewer asked. A
+later commit reverted that, and by 0.1.8 the package carried 15
+`\dontrun{}` blocks. This release restores `\donttest{}` and goes further:
+
+* All ten blocks that require TensorFlow are `\donttest{}` **and** guarded
+  by `if (reticulate::py_module_available("tensorflow"))`. On a machine
+  without TensorFlow they do nothing, so `--run-donttest` cannot fail on
+  them.
+* Five examples that never needed TensorFlow -- `prepare_swrc_data()`,
+  `build_residual_sets()`, `plot_swrc()`, `plot_pred_obs()` and
+  `plot_swrc_metrics()` -- were wrapped in `\dontrun{}` for no reason and
+  are now plain runnable examples. Measured individually, they take between
+  0.01 s and 0.18 s.
+
+### Vignettes
+
+Earlier versions committed pre-built HTML in `inst/doc`. That made the
+shipped vignettes drift months behind their sources, because `R CMD build`
+ships `inst/doc` as-is instead of re-knitting. `inst/doc` has been removed
+and the vignettes are built at package-build time, as on CRAN. All chunks
+that would need TensorFlow or network access remain `eval = FALSE`, so the
+vignettes build without either.
 
 ## Test environments
 
-* macOS Sequoia 15.x (aarch64), R 4.5.x — local `devtools::check()`
+* macOS 15 (aarch64), R 4.5.x — local `R CMD check --as-cran`
 * GitHub Actions: ubuntu-latest (R release, devel, oldrel-1),
   windows-latest (release), macos-latest (release)
 
@@ -34,30 +60,32 @@ This is a resubmission addressing all points raised by the CRAN reviewer:
 
 0 errors | 0 warnings | 1 note
 
-> checking for future file timestamps ... NOTE
-> unable to verify current time
+> checking HTML version of manual ... NOTE
+> Skipping checking HTML validation: 'tidy' doesn't look like recent
+> enough HTML Tidy.
 
-This NOTE is caused by a firewall in the check environment blocking the
-time-server lookup. It is unrelated to the package code.
+This NOTE reports the age of the HTML Tidy binary on the local machine, not
+a property of the package. It does not appear on the GitHub Actions
+runners.
 
-## Notes for CRAN reviewers
+## Notes for the reviewer
 
 ### Python / TensorFlow dependency
 
-This package requires Python (>= 3.8) and TensorFlow (>= 2.14) at runtime,
-managed via the `reticulate` package. This follows the same pattern as the
-CRAN packages `tensorflow` and `keras3`.
+The package needs Python (>= 3.8) and TensorFlow (>= 2.14) at runtime,
+through `reticulate`, in the same way as the CRAN packages `tensorflow` and
+`keras3`.
 
-* All functions that call TensorFlow are wrapped in `\donttest{}` in the
-  `@examples` sections.
-* The vignette uses `eval = FALSE` for all code chunks and shows
-  representative pre-computed outputs. It does not require TensorFlow to build.
-* A pre-built HTML version of the vignette is included in `inst/doc/` so
-  that `R CMD check --no-build-vignettes` finds it on all platforms.
-* Package installation succeeds without Python/TensorFlow installed;
-  a clear error message is issued when TF functions are called without a
-  valid Python environment.
+* Installation succeeds without Python or TensorFlow present.
+* Every example that would call TensorFlow is inside `\donttest{}` and
+  additionally guarded by `reticulate::py_module_available("tensorflow")`,
+  so it is skipped rather than failed where TensorFlow is absent.
+* Tests that need TensorFlow call `testthat::skip_if_not()`. The remainder
+  --- including all of the new argument-contract and missing-data tests ---
+  run without it.
+* Functions that require TensorFlow raise a clear error when no usable
+  Python environment is available.
 
-### Downstream effects
+### Reverse dependencies
 
-This is a new submission. There are no reverse dependencies.
+None.

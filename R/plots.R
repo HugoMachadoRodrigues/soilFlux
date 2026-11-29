@@ -36,7 +36,6 @@ NULL
 #' @return A `ggplot` object.
 #'
 #' @examples
-#' \dontrun{
 #' pred_curves <- data.frame(
 #'   PEDON_ID = rep(c("P1", "P2"), each = 5),
 #'   pF       = rep(c(0, 1, 2, 3, 4), 2),
@@ -44,7 +43,6 @@ NULL
 #'                0.38, 0.32, 0.25, 0.16, 0.07)
 #' )
 #' plot_swrc(pred_curves, group_col = "PEDON_ID")
-#' }
 #'
 #' @importFrom ggplot2 ggplot aes geom_path geom_point facet_grid
 #'   scale_x_continuous scale_y_continuous labs theme_bw theme element_rect
@@ -164,13 +162,11 @@ plot_swrc <- function(pred_curves,
 #' @return A `ggplot` object.
 #'
 #' @examples
-#' \dontrun{
 #' df_plot <- data.frame(
 #'   theta_n         = c(0.30, 0.25, 0.20, 0.15, 0.10),
 #'   theta_predicted = c(0.28, 0.26, 0.22, 0.14, 0.11)
 #' )
 #' plot_pred_obs(df_plot)
-#' }
 #'
 #' @importFrom ggplot2 ggplot aes geom_point geom_abline geom_smooth
 #'   geom_text coord_equal labs theme_bw theme facet_wrap element_rect
@@ -278,13 +274,11 @@ plot_pred_obs <- function(df,
 #' @return A `ggplot` object.
 #'
 #' @examples
-#' \dontrun{
 #' m1 <- swrc_metrics(c(0.30, 0.25, 0.20), c(0.28, 0.26, 0.22)) |>
 #'   dplyr::mutate(model = "Model 1")
 #' m2 <- swrc_metrics(c(0.30, 0.25, 0.20), c(0.29, 0.24, 0.21)) |>
 #'   dplyr::mutate(model = "Model 2")
 #' plot_swrc_metrics(dplyr::bind_rows(m1, m2))
-#' }
 #'
 #' @importFrom ggplot2 ggplot aes geom_col facet_wrap scale_fill_brewer
 #'   labs theme_bw theme element_text element_blank element_rect

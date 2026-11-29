@@ -27,13 +27,18 @@ NULL
 #'   in `newdata`.
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' if (reticulate::py_module_available("tensorflow")) {
-#'   df   <- prepare_swrc_data(swrc_example, depth_col = "depth")
-#'   fit  <- fit_swrc(df,
-#'                    x_inputs = c("clay", "silt", "bd_gcm3", "soc", "Depth_num"),
-#'                    epochs = 2L, verbose = FALSE)
-#'   pred <- predict_swrc(fit, newdata = df)
+#'   # A deliberately small, fast fit: 20 pedons, K = 16 and 50 collocation
+#'   # points per residual set. The point here is the interface, not the
+#'   # model -- see the vignette for a realistic configuration.
+#'   d  <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#'   d  <- d[d$PEDON_ID %in% utils::head(unique(d$PEDON_ID), 20L), ]
+#'   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+#'   SM <- list(K = 16L, S1 = 50L, S2 = 50L, S3 = 50L, S4 = 50L,
+#'              epochs = 2L, verbose = FALSE)
+#'   fit <- do.call(fit_swrc, c(list(train_df = d, x_inputs = x), SM))
+#'   pred <- predict_swrc(fit, newdata = d)
 #' }
 #' }
 #'
@@ -102,13 +107,18 @@ predict_swrc <- function(object, newdata, pf = NULL, heads = NULL, ...) {
 #'   in m3/m3).
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' if (reticulate::py_module_available("tensorflow")) {
-#'   df    <- prepare_swrc_data(swrc_example, depth_col = "depth")
-#'   fit   <- fit_swrc(df,
-#'                     x_inputs = c("clay", "silt", "bd_gcm3", "soc", "Depth_num"),
-#'                     epochs = 2L, verbose = FALSE)
-#'   dense <- predict_swrc_dense(fit, newdata = df, n_points = 50)
+#'   # A deliberately small, fast fit: 20 pedons, K = 16 and 50 collocation
+#'   # points per residual set. The point here is the interface, not the
+#'   # model -- see the vignette for a realistic configuration.
+#'   d  <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#'   d  <- d[d$PEDON_ID %in% utils::head(unique(d$PEDON_ID), 20L), ]
+#'   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+#'   SM <- list(K = 16L, S1 = 50L, S2 = 50L, S3 = 50L, S4 = 50L,
+#'              epochs = 2L, verbose = FALSE)
+#'   fit <- do.call(fit_swrc, c(list(train_df = d, x_inputs = x), SM))
+#'   dense <- predict_swrc_dense(fit, newdata = d, n_points = 50)
 #' }
 #' }
 #'
@@ -189,19 +199,23 @@ predict_swrc_dense <- function(object, newdata,
 #' @param newdata Data frame with covariate columns.
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' if (reticulate::py_module_available("tensorflow")) {
-#'   f  <- prepare_swrc_data(swrc_example, depth_col = "depth")
-#'   fit <- fit_swrc(df,
-#'                   x_inputs = c("clay", "silt", "bd_gcm3", "soc", "Depth_num"),
-#'                   epochs = 2L, verbose = FALSE)
-#'   head(predict_theta_s(fit, df))
+#'   # A deliberately small, fast fit: 20 pedons, K = 16 and 50 collocation
+#'   # points per residual set. The point here is the interface, not the
+#'   # model -- see the vignette for a realistic configuration.
+#'   d  <- prepare_swrc_data(swrc_example, depth_col = "depth")
+#'   d  <- d[d$PEDON_ID %in% utils::head(unique(d$PEDON_ID), 20L), ]
+#'   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+#'   SM <- list(K = 16L, S1 = 50L, S2 = 50L, S3 = 50L, S4 = 50L,
+#'              epochs = 2L, verbose = FALSE)
+#'   fit <- do.call(fit_swrc, c(list(train_df = d, x_inputs = x), SM))
+#'   head(predict_theta_s(fit, d))
 #'
 #'   # Refused on a free-head model, where theta_s is not identified:
-#'   free <- fit_swrc(df,
-#'                    x_inputs = c("clay", "silt", "bd_gcm3", "soc", "Depth_num"),
-#'                    epochs = 2L, monotone = FALSE, verbose = FALSE)
-#'   try(predict_theta_s(free, df))
+#'   free <- do.call(fit_swrc,
+#'                   c(list(train_df = d, x_inputs = x, monotone = FALSE), SM))
+#'   try(predict_theta_s(free, d))
 #' }
 #' }
 #'
