@@ -1,4 +1,5 @@
 .Rproj.user
+.claude/
 .Rhistory
 .RData
 .Ruserdata
@@ -8,7 +9,5 @@ docs
 /doc/
 /Meta/
 Rplots.pdf
-fixsoilflux.ps1
-/results/
 *.tar.gz
 *.Rcheck/

@@ -5,21 +5,33 @@ bibentry(
                     email   = "rodrigues.machado.hugo@gmail.com",
                     comment = c(ORCID = "0000-0002-8070-8126")),
   year     = "2026",
-  note     = "R package version 0.1.9",
+  note     = sprintf("R package version %s", meta$Version),
   url      = "https://github.com/HugoMachadoRodrigues/soilFlux",
   doi      = "10.5281/zenodo.18990855"
 )
 
 bibentry(
   bibtype  = "Article",
-  title    = "Physics-Informed Neural Networks for Estimating a Continuous Form of the Soil Water Retention Curve",
+  title    = "Physics-Informed Neural Networks for Estimating a Continuous Form of the Soil Water Retention Curve From Basic Soil Properties",
   author   = c(
-    person("Amir M.", "Norouzi"),
-    person("Gary W.", "Feyereisen"),
-    person("A. N.", "Papanicolaou"),
-    person("C. G.", "Wilson")
+    person("Sarem", "Norouzi"),
+    person("Charles", "Pesch"),
+    person("Emmanuel", "Arthur"),
+    person("Trine", "Norgaard"),
+    person("Per", "Moldrup"),
+    person("Mogens H.", "Greve"),
+    person("Am\u00e9lie M.", "Beucher"),
+    person("Morteza", "Sadeghi"),
+    person("Marzieh", "Zaresourmanabad"),
+    person("Markus", "Tuller"),
+    person("Bo V.", "Iversen"),
+    person("Lis W.", "de Jonge")
   ),
-  journal  = "Journal of Hydrology",
+  journal  = "Water Resources Research",
+  volume   = "61",
+  number   = "3",
+  pages    = "e2024WR038149",
   year     = "2025",
+  doi      = "10.1029/2024WR038149",
   note     = "The paper on which the CNN1D-PINN architecture is based"
 )

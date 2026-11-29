@@ -2,7 +2,7 @@
 # Shows both Van Genuchten (dashed) and CNN1D-PINN (solid, with linear dry end)
 # for Sandy, Loam, and Clay soils.
 # Run from the package root:
-#   source("data-raw/make_swrc_figure.R")
+#   source("data-raw/make_swrc_curves_figure.R")
 
 library(ggplot2)
 library(dplyr)

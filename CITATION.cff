@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use soilFlux, please cite it as below."
 type: software
 title: "soilFlux: Physics-Informed Neural Networks for Soil Water Retention Curves"
-version: 0.1.9
+version: 0.1.10
 date-released: 2026-11-28
 license: MIT
 repository-code: "https://github.com/HugoMachadoRodrigues/soilFlux"
@@ -36,15 +36,34 @@ references:
   - type: article
     title: >
       Physics-Informed Neural Networks for Estimating a Continuous Form
-      of the Soil Water Retention Curve
+      of the Soil Water Retention Curve From Basic Soil Properties
     authors:
       - family-names: Norouzi
-        given-names: Amir M.
-      - family-names: Feyereisen
-        given-names: Gary W.
-      - family-names: Papanicolaou
-        given-names: A. N.
-      - family-names: Wilson
-        given-names: C. G.
-    journal: Journal of Hydrology
+        given-names: Sarem
+      - family-names: Pesch
+        given-names: Charles
+      - family-names: Arthur
+        given-names: Emmanuel
+      - family-names: Norgaard
+        given-names: Trine
+      - family-names: Moldrup
+        given-names: Per
+      - family-names: Greve
+        given-names: Mogens H.
+      - family-names: Beucher
+        given-names: Amélie M.
+      - family-names: Sadeghi
+        given-names: Morteza
+      - family-names: Zaresourmanabad
+        given-names: Marzieh
+      - family-names: Tuller
+        given-names: Markus
+      - family-names: Iversen
+        given-names: Bo V.
+      - family-names: de Jonge
+        given-names: Lis W.
+    journal: Water Resources Research
+    volume: 61
+    issue: 3
     year: 2025
+    doi: 10.1029/2024WR038149

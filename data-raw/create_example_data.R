@@ -1,9 +1,11 @@
 # =============================================================================
 # Create the swrc_example dataset bundled with soilFlux
 #
-# Generates a synthetic but realistic soil characterisation dataset that
-# mimics the structure of the Florida Soil Characterization Database (FSCD)
-# used in Rodrigues & Norouzi et al. (2025).
+# Generates a fully synthetic soil characterisation dataset whose column
+# layout follows the conventions common to soil characterisation databases
+# (texture fractions, organic carbon, bulk density, standard depth intervals
+# and matric-head points).  No third-party or institutional data are used,
+# and every value is reproducible from set.seed(2025) below.
 #
 # Run this script once from the package root:
 #   source("data-raw/create_example_data.R")
