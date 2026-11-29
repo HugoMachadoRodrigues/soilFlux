@@ -387,6 +387,24 @@ fit_swrc <- function(train_df,
         ))
     }
 
+    ## A non-finite epoch loss means the weights are already NaN: the data
+    ## loss is a sum over each batch, so one bad value poisons every
+    ## parameter in a single step and nothing downstream can recover. Before
+    ## this check the loop ran to the last epoch, early stopping never fired
+    ## (`NaN < Inf` is not TRUE, so no "best" weights were ever stored) and
+    ## fit_swrc() returned a model that predicted NaN for every input while
+    ## reporting nothing wrong. Stop loudly instead.
+    if (!is.finite(ep_loss))
+      rlang::abort(paste0(
+        "Training diverged: the loss is not finite at epoch ", ep, ".\n",
+        "Every weight is now NaN and the fit cannot be recovered. Usual causes:\n",
+        "  * non-finite targets or covariates reaching the loss (make_obs_matrices() ",
+        "drops rows with a missing covariate, head or theta_n -- check for other ",
+        "non-finite values, e.g. an infinite matric_head);\n",
+        "  * exploding gradients: lower `lr`, or lower the physics weights in ",
+        "`lambdas` (lambda4 and lambda5 default to 1000)."
+      ))
+
     # Validation every 5 epochs
     val_mse <- NA_real_
     if (ep %% 5L == 0L) {

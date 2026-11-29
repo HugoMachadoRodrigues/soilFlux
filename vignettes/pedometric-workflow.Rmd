@@ -649,10 +649,17 @@ print(m)
 
 ```
 # A tibble: 1 × 4
-   RMSE    MAE     R2   Bias
-  <dbl>  <dbl>  <dbl>  <dbl>
-1 0.038  0.029  0.871  0.002
+     R2   RMSE    MAE     n
+  <dbl>  <dbl>  <dbl> <int>
+1 0.765 0.0540 0.0393  2616
 ```
+
+The column order above is the one `evaluate_swrc()` actually returns, and
+`n` is the number of complete observed/predicted pairs, not a bias term.
+The values shown are the ones reported for this architecture on held-out
+NCSS pedons, so that this illustrative block does not imply accuracy the
+model has not demonstrated; your own figures will differ with the state,
+the split and the training length.
 
 ```{r metrics-depth-code, eval=FALSE}
 pred_test <- predict_swrc(fit, test_df)

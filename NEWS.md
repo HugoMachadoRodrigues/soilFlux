@@ -1,3 +1,75 @@
+# soilFlux 0.1.8
+
+Fixes a silent training failure and three false claims on the package's
+front page. Found by running the README's own Quick start, which did not
+work.
+
+## Bug fixes
+
+* **Training silently produced a dead model when any target was missing.**
+  The data loss is a sum over each batch, so one non-finite `theta_n` made
+  the loss `NaN`, every gradient `NaN`, and every weight `NaN` after a single
+  step. From then on the model predicted `NaN` for every input. Nothing
+  reported it: the loop ran to the last epoch, and early stopping could not
+  intervene because `best_val` starts at `Inf` and `NaN < Inf` is not `TRUE`,
+  so no "best" weights were ever stored and the restore step was a no-op.
+  `fit_swrc()` returned an ordinary `swrc_fit` and `evaluate_swrc()` then
+  reported `R2 = NA, n = 0`.
+
+  This was not an edge case. The bundled `swrc_example` carries 48 missing
+  water contents by design, so the Quick start in the README -- the first
+  thing a new user runs -- produced a dead model.
+
+  `make_obs_matrices()` now drops rows with a missing covariate,
+  `matric_head` or `theta_n`, reports how many, and records `rows_kept` and
+  `n_dropped` as attributes so a caller can realign to its own data frame.
+  Rows are tested with `is.finite()`, so infinities are caught as well as
+  `NA`. It also now requires `matric_head` and `theta_n` to be present at
+  all, instead of silently producing zero-length vectors.
+
+* **`fit_swrc()` now aborts when the epoch loss is not finite**, naming the
+  two usual causes, rather than training on to the last epoch with dead
+  weights. Any divergence -- not only from missing data -- is now loud.
+
+Neither change affects a dataset with no missing values: no rows are
+dropped and the matrices are identical. The analysis behind the
+accompanying article filters missing water contents upstream when it builds
+its modelling table, so every published result is unchanged.
+
+## Documentation
+
+* **The README advertised accuracy the package has never achieved.** A
+  "Performance" table claimed R² >= 0.97, RMSE < 0.030 and MAE < 0.020 on
+  "held-out test pedons", which is the setting the accompanying article
+  reports as R² 0.765 pooled, 0.521 within-pedon, RMSE 0.054 and MAE 0.039.
+  The table now carries those measured values, states the test set (2616
+  points, 462 curves, 113 held-out pedons of the NCSS Lab Data Mart) and
+  compares against the Rosetta baselines on the same split. The figure above
+  it displayed "R² = 0.944, RMSE = 0.0296" from a run whose provenance could
+  not be established, and has been replaced. The new one is drawn from the
+  saved M1 weights on the same held-out pedons, and the reconstruction was
+  checked against the published metrics before it was used: n = 2616,
+  R² = 0.7647, RMSE = 0.0540, MAE = 0.0393, all matching to four decimals.
+  It prints only quantities reproduced that way -- a curve count is omitted
+  because no definition tried reproduced the published 462.
+
+* **The README's example output showed a column that does not exist.**
+  `evaluate_swrc()` was shown returning `R2, RMSE, MAE, Bias`; it returns
+  `R2, RMSE, MAE, n`, and has never had a `Bias` column in any released
+  version. The Quick start output is now a transcript of an actual run, and
+  the function table was corrected in the same way.
+
+* The Quick start now says up front that it runs on synthetic data, that
+  the accuracy it shows says nothing about real soil, and that exact values
+  differ between machines.
+
+* **The citation named the wrong version and the wrong DOI.** The block
+  asked readers to cite "version 0.1.4" while giving
+  10.5281/zenodo.18990856, which is neither 0.1.4's DOI nor the concept DOI
+  but the version DOI of v0.1.0. The DOI badge pointed at the same v0.1.0
+  record, frozen there since March. Both now use the concept DOI,
+  10.5281/zenodo.18990855, which always resolves to the newest release.
+
 # soilFlux 0.1.7
 
 A correctness release. No fitting behaviour changes: every result produced

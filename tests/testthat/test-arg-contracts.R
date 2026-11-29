@@ -75,3 +75,73 @@ test_that("knot_grid must agree with K", {
 # `R CMD check` reports "Undocumented arguments" and "Documented arguments
 # not in \usage" for any disagreement, so a test reading the installed help
 # would only duplicate it -- less reliably.
+
+# ---------------------------------------------------------------------------
+# Missing observations must never reach the loss.
+#
+# The data loss is a sum over the batch, so one non-finite target makes the
+# loss NaN, every gradient NaN and every weight NaN after a single step. The
+# model then predicts NaN for everything while training reports no error.
+# These are TensorFlow-free: they test the matrices, which is where the
+# non-finite values used to get through.
+# ---------------------------------------------------------------------------
+
+test_that("make_obs_matrices drops rows that cannot be trained on", {
+  df <- data.frame(
+    clay = c(20, 30, 40, 50), silt = c(30, 30, 30, 30),
+    matric_head = c(10, 100, 1000, 10000),
+    theta_n = c(0.3, NA, 0.2, 0.1)
+  )
+  x  <- c("clay", "silt")
+  sc <- fit_minmax(df, x)
+  expect_message(m <- make_obs_matrices(df, x, sc, K = 8L), "dropped 1 of 4")
+  expect_equal(dim(m$Xseq)[1], 3L)
+  expect_equal(attr(m, "n_dropped"), 1L)
+  expect_equal(attr(m, "rows_kept"), c(1L, 3L, 4L))
+  expect_true(all(is.finite(m$y)))
+})
+
+test_that("make_obs_matrices catches non-finite covariates and heads too", {
+  base <- data.frame(clay = c(20, 30, 40), silt = c(30, 30, 30),
+                     matric_head = c(10, 100, 1000),
+                     theta_n = c(0.3, 0.25, 0.2))
+  x <- c("clay", "silt")
+
+  bad_cov <- base; bad_cov$clay[2] <- NA
+  sc <- fit_minmax(base, x)
+  expect_message(m1 <- make_obs_matrices(bad_cov, x, sc, K = 8L), "dropped 1 of 3")
+  expect_equal(dim(m1$Xseq)[1], 2L)
+
+  bad_head <- base; bad_head$matric_head[3] <- Inf
+  expect_message(m2 <- make_obs_matrices(bad_head, x, sc, K = 8L), "dropped 1 of 3")
+  expect_true(all(is.finite(m2$pf)))
+})
+
+test_that("make_obs_matrices refuses data it cannot use at all", {
+  df <- data.frame(clay = c(20, 30), silt = c(30, 30),
+                   matric_head = c(10, 100), theta_n = c(NA, NA))
+  sc <- fit_minmax(df, c("clay", "silt"))
+  expect_error(suppressMessages(make_obs_matrices(df, c("clay", "silt"), sc, K = 8L)),
+               "No usable observations")
+
+  no_theta <- data.frame(clay = 20, silt = 30, matric_head = 10)
+  expect_error(make_obs_matrices(no_theta, c("clay", "silt"), sc, K = 8L),
+               "no `theta_n` column")
+})
+
+test_that("the bundled example data yields finite training targets", {
+  # swrc_example carries 48 missing water contents by design. Before 0.1.8
+  # they reached the loss and destroyed every weight on the first step.
+  df <- prepare_swrc_data(swrc_example, depth_col = "depth")
+  expect_gt(sum(is.na(df$theta_n)), 0)      # the missingness is really there
+
+  x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
+  sc <- fit_minmax(df, x)
+  m  <- suppressMessages(make_obs_matrices(df, x, sc, K = 16L))
+
+  expect_true(all(is.finite(m$y)))
+  expect_true(all(is.finite(m$Xseq)))
+  expect_true(all(is.finite(m$pf)))
+  expect_true(all(is.finite(m$w)))
+  expect_equal(dim(m$Xseq)[1], nrow(df) - attr(m, "n_dropped"))
+})

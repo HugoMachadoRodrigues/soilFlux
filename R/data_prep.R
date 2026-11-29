@@ -140,6 +140,11 @@ prepare_swrc_data <- function(df,
 #'       `theta_max_n`.}
 #'     \item{`w`}{Numeric vector of sample weights.}
 #'   }
+#'   Rows of `df` with a missing covariate, `matric_head` or `theta_n` are
+#'   dropped, with a message, because a non-finite target makes the whole
+#'   batch loss NaN and so destroys every weight in one step. `N` is
+#'   therefore the number of usable rows, not `nrow(df)`; the attributes
+#'   `rows_kept` (indices into `df`) and `n_dropped` record which.
 #'
 #' @examples
 #' df <- prepare_swrc_data(swrc_example, depth_col = "depth")
@@ -148,6 +153,11 @@ prepare_swrc_data <- function(df,
 #' m  <- make_obs_matrices(df, x, sc, K = 16L)
 #' dim(m$Xseq)   # [N, K, p + 1]
 #' range(m$pf)   # normalised to [0, 1]
+#'
+#' # swrc_example carries missing water contents by design, so some rows
+#' # are dropped and N is smaller than nrow(df):
+#' c(rows_in = nrow(df), rows_used = dim(m$Xseq)[1],
+#'   dropped = attr(m, "n_dropped"))
 #'
 #' @keywords internal
 #' @export
@@ -159,15 +169,45 @@ make_obs_matrices <- function(df, x_inputs, scaler,
                               wet_split_cm = 4.2,
                               w_wet        = 1.0,
                               w_dry        = 1.0) {
-  Xcov <- apply_minmax(df, scaler)
-  N    <- nrow(Xcov)
-  p    <- ncol(Xcov)
-  K    <- as.integer(K)
+  K <- as.integer(K)
 
   ## knot_grid defaults to seq(0, 1, length.out = K), so the two agree unless
   ## both are supplied. If they disagree, the knot column is recycled into a
   ## K-row slice and the mismatch is silent, so refuse it here.
   stopifnot(length(knot_grid) == K)
+
+  for (needed in c("matric_head", "theta_n"))
+    if (!needed %in% names(df))
+      rlang::abort(paste0("`df` has no `", needed, "` column; ",
+                          "run prepare_swrc_data() first."))
+
+  ## Rows with a missing target or covariate cannot be trained on, and must be
+  ## removed rather than passed through: the data loss is a sum over the batch,
+  ## so a single non-finite target makes the whole loss NaN, every gradient
+  ## NaN and every weight NaN after one step. The model then predicts NaN
+  ## everywhere while training reports no error -- the failure is invisible.
+  ## The bundled `swrc_example` carries 48 missing water contents by design,
+  ## so this is the ordinary case, not an edge case.
+  cov_mat <- vapply(scaler$cols, function(cc) as.numeric(df[[cc]]),
+                    numeric(nrow(df)))
+  cov_mat <- matrix(cov_mat, nrow = nrow(df))   # keep 2-D for a single covariate
+  keep <- rowSums(!is.finite(cov_mat)) == 0L &
+    is.finite(as.numeric(df$matric_head)) &
+    is.finite(as.numeric(df$theta_n))
+
+  n_dropped <- sum(!keep)
+  if (n_dropped > 0L)
+    message(sprintf(
+      "make_obs_matrices(): dropped %d of %d rows with a missing covariate, head or theta_n.",
+      n_dropped, length(keep)))
+  if (!any(keep))
+    rlang::abort("No usable observations: every row has a missing covariate, head or theta_n.")
+
+  df <- df[keep, , drop = FALSE]
+
+  Xcov <- apply_minmax(df, scaler)
+  N    <- nrow(Xcov)
+  p    <- ncol(Xcov)
 
   Xseq <- array(0, dim = c(N, K, p + 1L))
   for (i in seq_len(N)) {
@@ -183,11 +223,18 @@ make_obs_matrices <- function(df, x_inputs, scaler,
   y_max[!is.finite(y_max)] <- y_theta[!is.finite(y_max)]
   w       <- ifelse(h <= wet_split_cm, w_wet, w_dry)
 
-  list(
-    Xseq = Xseq,
-    pf   = matrix(pf_norm, ncol = 1L),
-    y    = cbind(y_theta, y_max),
-    w    = as.numeric(w)
+  ## `rows_kept` indexes into the df that was passed in, so a caller that
+  ## needs to align these matrices back to its own data frame can, even
+  ## though the row count may be smaller.
+  structure(
+    list(
+      Xseq = Xseq,
+      pf   = matrix(pf_norm, ncol = 1L),
+      y    = cbind(y_theta, y_max),
+      w    = as.numeric(w)
+    ),
+    rows_kept = which(keep),
+    n_dropped = n_dropped
   )
 }
 

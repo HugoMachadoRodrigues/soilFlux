@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use soilFlux, please cite it as below."
 type: software
 title: "soilFlux: Physics-Informed Neural Networks for Soil Water Retention Curves"
-version: 0.1.7
+version: 0.1.8
 date-released: 2026-11-28
 license: MIT
 repository-code: "https://github.com/HugoMachadoRodrigues/soilFlux"
