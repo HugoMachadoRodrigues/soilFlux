@@ -80,7 +80,16 @@ A named list:
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-mod <- build_swrc_model(n_covariates = 9L)
-} # }
+# \donttest{
+# Building the graph needs a working TensorFlow; without one this is a
+# no-op rather than an error, so the example is safe to run anywhere.
+if (reticulate::py_module_available("tensorflow")) {
+  # K = 16 keeps the example well inside CRAN's time budget on a
+  # machine that does have TensorFlow; the default is K = 64.
+  mod <- build_swrc_model(n_covariates = 9L, K = 16L)
+  mod$theta_model$count_params()
+}
+#> Downloading uv...
+#> Done!
+# }
 ```

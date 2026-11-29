@@ -63,7 +63,6 @@ maximum theta).
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
 df <- data.frame(
   ID           = rep("P01", 3),
   sand_pct     = c(50, 50, 50),
@@ -78,5 +77,4 @@ df <- data.frame(
 df_prep <- prepare_swrc_data(df,
   x_cols = c(PEDON_ID = "ID", sand = "sand_pct", bd = "bd_gcc",
              water_content = "theta"))
-} # }
 ```

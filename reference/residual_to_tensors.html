@@ -11,7 +11,7 @@ the pf tensor (shape [N, 1]) needed by the CNN1D model."><meta property="og:imag
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -103,7 +103,7 @@ the <code>pf</code> tensor (shape <code>[N, 1]</code>) needed by the CNN1D model
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu">reticulate</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/reticulate/reference/py_module_available.html" class="external-link">py_module_available</a></span><span class="op">(</span><span class="st">"tensorflow"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
 <span class="r-in"><span>  <span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="prepare_swrc_data.html">prepare_swrc_data</a></span><span class="op">(</span><span class="va">swrc_example</span>, depth_col <span class="op">=</span> <span class="st">"depth"</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">x</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"clay"</span>, <span class="st">"silt"</span>, <span class="st">"bd_gcm3"</span>, <span class="st">"soc"</span>, <span class="st">"Depth_num"</span><span class="op">)</span></span></span>
@@ -113,7 +113,7 @@ the <code>pf</code> tensor (shape <code>[N, 1]</code>) needed by the CNN1D model
 <span class="r-in"><span>  <span class="va">tn</span> <span class="op">&lt;-</span> <span class="fu">residual_to_tensors</span><span class="op">(</span><span class="va">rs</span><span class="op">$</span><span class="va">set2</span>, <span class="va">sc</span>, K <span class="op">=</span> <span class="fl">16L</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="va">tn</span><span class="op">$</span><span class="va">Xseq</span><span class="op">$</span><span class="va">shape</span></span></span>
 <span class="r-in"><span><span class="op">}</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

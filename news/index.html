@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.9</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,16 @@
       <small>Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.9" id="soilflux-019">soilFlux 0.1.9<a class="anchor" aria-label="anchor" href="#soilflux-019"></a></h2>
+<p>Restores the example style CRAN asked for and accepted, which the package had silently reverted, and makes five examples run that were hidden for no reason.</p>
+<div class="section level3">
+<h3 id="documentation-0-1-9">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-1-9"></a></h3>
+<ul><li><p><strong><code>\dontrun{}</code> is gone again.</strong> The CRAN reviewer of the 0.1.5 submission asked for <code>\donttest{}</code> instead of <code>\dontrun{}</code>; 0.1.5 complied and was accepted on 2026-03-26. Commit 84c93d3, titled “Fix R CMD check errors”, then reverted all of it, so by 0.1.8 the package carried 15 <code>\dontrun{}</code> blocks and none at all in <code>\donttest{}</code> – a regression against a point already settled with CRAN. All ten blocks that need TensorFlow are now <code>\donttest{}</code> and every one of them is wrapped in <code>if (reticulate::py_module_available("tensorflow"))</code>, so on a machine without TensorFlow they are no-ops rather than failures.</p></li>
+<li><p><strong>Five examples now simply run.</strong> <code><a href="../reference/prepare_swrc_data.html">prepare_swrc_data()</a></code>, <code><a href="../reference/build_residual_sets.html">build_residual_sets()</a></code>, <code><a href="../reference/plot_swrc.html">plot_swrc()</a></code>, <code><a href="../reference/plot_pred_obs.html">plot_pred_obs()</a></code> and <code><a href="../reference/plot_swrc_metrics.html">plot_swrc_metrics()</a></code> were wrapped in <code>\dontrun{}</code> although none of them needs TensorFlow. Timed before unwrapping, they take 0.01 s to 0.18 s. They are ordinary executable examples now, and are checked on every run.</p></li>
+<li><p><code><a href="../reference/build_swrc_model.html">build_swrc_model()</a></code>’s example gained the TensorFlow guard the others had. It was the only block that both required TensorFlow and lacked one, which would have turned it from a skipped example into a failing one.</p></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.8" id="soilflux-018">soilFlux 0.1.8<a class="anchor" aria-label="anchor" href="#soilflux-018"></a></h2>
 <p>Fixes a silent training failure and three false claims on the package’s front page. Found by running the README’s own Quick start, which did not work.</p>

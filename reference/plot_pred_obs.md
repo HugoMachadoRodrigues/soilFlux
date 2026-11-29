@@ -69,11 +69,10 @@ A `ggplot` object.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
 df_plot <- data.frame(
   theta_n         = c(0.30, 0.25, 0.20, 0.15, 0.10),
   theta_predicted = c(0.28, 0.26, 0.22, 0.14, 0.11)
 )
 plot_pred_obs(df_plot)
-} # }
+
 ```

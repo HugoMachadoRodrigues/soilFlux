@@ -61,7 +61,7 @@ A named list with TensorFlow tensors:
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 if (reticulate::py_module_available("tensorflow")) {
   df <- prepare_swrc_data(swrc_example, depth_col = "depth")
   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
@@ -71,5 +71,5 @@ if (reticulate::py_module_available("tensorflow")) {
   tn <- residual_to_tensors(rs$set2, sc, K = 16L)
   tn$Xseq$shape
 }
-} # }
+# }
 ```

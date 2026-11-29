@@ -108,7 +108,7 @@ A named list of TensorFlow scalars: `L_phys`, `L_lin`, `L_pos`, `L_neg`,
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 if (reticulate::py_module_available("tensorflow")) {
   df <- prepare_swrc_data(swrc_example, depth_col = "depth")
   x  <- c("clay", "silt", "bd_gcm3", "soc", "Depth_num")
@@ -125,5 +125,5 @@ if (reticulate::py_module_available("tensorflow")) {
   eqty <- compute_physics_loss(mod$theta_model, rt, s3_form = "equality")
   c(inequality = as.numeric(ineq$L_neg), equality = as.numeric(eqty$L_neg))
 }
-} # }
+# }
 ```
