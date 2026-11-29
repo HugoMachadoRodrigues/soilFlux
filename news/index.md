@@ -2,6 +2,8 @@
 
 ## soilFlux 0.1.9
 
+CRAN release: 2026-11-29
+
 Restores the example style CRAN asked for and accepted, which the
 package had silently reverted, and makes five examples run that were
 hidden for no reason.
