@@ -21,7 +21,7 @@ covariates only.
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -49,7 +49,7 @@ covariates only.
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Build the CNN1D monotone-integral SWRC model</h1>
-      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/v0.1.10/R/model.R" class="external-link"><code>R/model.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/R/model.R" class="external-link"><code>R/model.R</code></a></small>
       <div class="d-none name"><code>build_swrc_model.Rd</code></div>
     </div>
 
@@ -68,7 +68,8 @@ covariates only.</p></li>
 <span>  hidden <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">128L</span>, <span class="fl">64L</span><span class="op">)</span>,</span>
 <span>  dropout <span class="op">=</span> <span class="fl">0.1</span>,</span>
 <span>  K <span class="op">=</span> <span class="fl">64L</span>,</span>
-<span>  monotone <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  monotone <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  free_head <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sigmoid"</span>, <span class="st">"integral"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -104,6 +105,14 @@ backbone, knots, scaling and inputs are identical either way, so the two
 differ only in the output construction. Use <code>FALSE</code> as an ablation
 control, to measure what the monotone architecture contributes rather
 than assert it; it is not a modelling recommendation.</p></dd>
+
+
+<dt id="arg-free-head">free_head<a class="anchor" aria-label="anchor" href="#arg-free-head"></a></dt>
+<dd><p>Output head used when <code>monotone = FALSE</code>. <code>"sigmoid"</code>
+(default, the pre-0.2.0 control) reads theta out through a sigmoid unit,
+which also bounds it to (0, 1); <code>"integral"</code> keeps the integral
+construction of the monotone head and removes only the sign constraint
+on its increments, so that monotonicity is the single difference.</p></dd>
 
 </dl></div>
     <div class="section level2">

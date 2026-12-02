@@ -9,7 +9,7 @@ combined data + physics loss and applies gradients."><meta property="og:image" c
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,7 @@ combined data + physics loss and applies gradients."><meta property="og:image" c
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Create an eager-mode train step function</h1>
-      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/v0.1.10/R/train.R" class="external-link"><code>R/train.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/R/train.R" class="external-link"><code>R/train.R</code></a></small>
       <div class="d-none name"><code>make_train_step.Rd</code></div>
     </div>
 
@@ -53,15 +53,17 @@ combined data + physics loss and applies gradients.</p>
 <span>  <span class="va">optimizer</span>,</span>
 <span>  lambda_wet <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  lambda_dry <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  wet_split_cm <span class="op">=</span> <span class="fl">4.2</span>,</span>
+<span>  wet_split_cm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  lambda3 <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  lambda4 <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>  lambda5 <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>  lambda6 <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  s3_form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"inequality"</span>, <span class="st">"equality"</span><span class="op">)</span>,</span>
-<span>  <span class="va">res_tensors</span>,</span>
 <span>  pf_left <span class="op">=</span> <span class="op">-</span><span class="fl">2</span>,</span>
-<span>  pf_right <span class="op">=</span> <span class="fl">7.6</span></span>
+<span>  pf_right <span class="op">=</span> <span class="fl">7.6</span>,</span>
+<span>  pF_lin_min <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>  pF_lin_max <span class="op">=</span> <span class="fl">7.6</span>,</span>
+<span>  compile <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -86,8 +88,11 @@ combined data + physics loss and applies gradients.</p>
 
 
 <dt id="arg-wet-split-cm">wet_split_cm<a class="anchor" aria-label="anchor" href="#arg-wet-split-cm"></a></dt>
-<dd><p>Matric head threshold (cm) separating wet/dry
-(default <code>4.2</code>).</p></dd>
+<dd><p>Matric head threshold, in centimetres, separating
+wet from dry observations, or <code>NULL</code> (default) for a single data term
+with every observation weighted equally. Before 0.2.0 the default was
+<code>4.2</code>, read as 4.2 cm (pF 0.62), which put every measured point on the
+dry side; a split at pF 4.2 is <code>10^4.2</code> cm.</p></dd>
 
 
 <dt id="arg-lambda-">lambda3<a class="anchor" aria-label="anchor" href="#arg-lambda-"></a></dt>
@@ -111,17 +116,24 @@ combined data + physics loss and applies gradients.</p>
 (default, as published) or <code>"equality"</code>; see <code><a href="compute_physics_loss.html">compute_physics_loss()</a></code>.</p></dd>
 
 
-<dt id="arg-res-tensors">res_tensors<a class="anchor" aria-label="anchor" href="#arg-res-tensors"></a></dt>
-<dd><p>Named list of physics residual tensors (output of
-<code><a href="residual_to_tensors.html">residual_to_tensors()</a></code>).</p></dd>
-
-
 <dt id="arg-pf-left">pf_left<a class="anchor" aria-label="anchor" href="#arg-pf-left"></a></dt>
 <dd><p>Left boundary of pF domain (default <code>-2</code>).</p></dd>
 
 
 <dt id="arg-pf-right">pf_right<a class="anchor" aria-label="anchor" href="#arg-pf-right"></a></dt>
 <dd><p>Right boundary of pF domain (default <code>7.6</code>).</p></dd>
+
+
+<dt id="arg-pf-lin-min-pf-lin-max">pF_lin_min, pF_lin_max<a class="anchor" aria-label="anchor" href="#arg-pf-lin-min-pf-lin-max"></a></dt>
+<dd><p>pF range over which S1 enforces dry-end
+linearity (defaults <code>5.0</code>, <code>7.6</code>).</p></dd>
+
+
+<dt id="arg-compile">compile<a class="anchor" aria-label="anchor" href="#arg-compile"></a></dt>
+<dd><p>If <code>TRUE</code> (default), the step is wrapped in
+<code><a href="https://rdrr.io/pkg/tensorflow/man/tf_function.html" class="external-link">tensorflow::tf_function()</a></code>. The returned function takes the collocation
+tensors (output of <code><a href="residual_to_tensors.html">residual_to_tensors()</a></code> for <code>set1</code> - <code>set4</code>) as its
+fifth argument, <code>res_tensors</code>, so they can be redrawn without retracing.</p></dd>
 
 </dl></div>
     <div class="section level2">

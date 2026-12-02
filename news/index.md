@@ -1,6 +1,83 @@
 # Changelog
 
+## soilFlux 0.2.0
+
+Corrections prompted by an external review of the accompanying article.
+**Default training behaviour changes**, so results from earlier versions
+will not reproduce under these defaults; every old behaviour remains
+available through an argument, listed with each item.
+
+### Bug fixes that change fitted results
+
+- **The wet/dry data split put every measured point on the dry side.**
+  `wet_split_cm` defaulted to `4.2` and was read, correctly, as
+  centimetres of head: pF 0.62. Measured retention data start near pF
+  1.8, so the “wet” term was always empty and the data loss was
+  `lambda_dry` (10) times the MSE. The intended split, at pF 4.2, is
+  `10^4.2` cm. The default is now `wet_split_cm = NULL`: a single data
+  term with every observation weighted equally. This changes the balance
+  between the data term and the physics residuals by a factor of ten.
+  Old: `wet_split_cm = 4.2`.
+
+- **S1 could not see what it was meant to penalise.** The monotone head
+  is piecewise linear between knots, so its analytic second derivative
+  is zero inside every segment; the autodiff `|d2 theta / d pF2|` that
+  S1 computed at random points was therefore blind to changes of slope,
+  which happen only at the knots. A curve with a kink in the dry range
+  scored exactly zero. S1 is now a discrete second difference at the
+  knot positions inside `[pF_lin_min, pF_lin_max]`, in the same units,
+  at about the same cost.
+
+- **Collocation points were drawn once and from impossible soils.** They
+  were sampled before the training loop and never redrawn, and each
+  covariate was drawn independently over its range, so sand + silt +
+  clay did not sum to 100.
+  [`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)
+  now redraws them every epoch (`resample_colloc = TRUE`) from whole
+  rows of the training data (`colloc_covariates = "rows"`). Old:
+  `resample_colloc = FALSE`, `colloc_covariates = "uniform"`.
+
+### New
+
+- [`build_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/build_swrc_model.md)
+  and
+  [`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)
+  gain `free_head = "integral"`: the monotone integral construction with
+  only the sign constraint on its increments removed. The existing
+  sigmoid control differs from the monotone head in its read-out and
+  bounds as well as in monotonicity; this one differs in monotonicity
+  alone.
+  [`predict_theta_s()`](https://hugomachadorodrigues.github.io/soilFlux/reference/predict_theta_s.md)
+  works on it, and
+  [`save_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/save_swrc_model.md)
+  /
+  [`load_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/load_swrc_model.md)
+  carry the choice.
+
+- Each training step now runs as one compiled TensorFlow graph
+  (`fit_swrc(compile = TRUE)`, the default). Run eagerly, every
+  operation was a separate R -\> Python -\> TensorFlow round trip, and a
+  fit with the physics residuals took about three minutes per epoch on
+  one core. The collocation tensors are passed to the step at each call
+  rather than captured, so the points redrawn every epoch reuse the
+  traced graph. `compile = FALSE` runs the step eagerly, for debugging;
+  results are the same up to floating-point order.
+
+### Interface change
+
+- [`make_train_step()`](https://hugomachadorodrigues.github.io/soilFlux/reference/make_train_step.md)
+  no longer takes `res_tensors`. The function it returns takes the
+  collocation tensors as a fifth argument,
+  `step(Xseq, pf_norm_obs, y, sw, res_tensors)`, and it gains
+  `compile = TRUE`.
+  [`fit_swrc()`](https://hugomachadorodrigues.github.io/soilFlux/reference/fit_swrc.md)
+  is the only caller in the package; code that called
+  [`make_train_step()`](https://hugomachadorodrigues.github.io/soilFlux/reference/make_train_step.md)
+  directly must pass the tensors at each step.
+
 ## soilFlux 0.1.10 (development)
+
+CRAN release: 2026-11-30
 
 Documentation corrections found while tidying the repository. No code
 changes, and no fitted result is affected.

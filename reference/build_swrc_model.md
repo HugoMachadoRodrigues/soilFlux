@@ -17,7 +17,8 @@ build_swrc_model(
   hidden = c(128L, 64L),
   dropout = 0.1,
   K = 64L,
-  monotone = TRUE
+  monotone = TRUE,
+  free_head = c("sigmoid", "integral")
 )
 ```
 
@@ -51,6 +52,14 @@ build_swrc_model(
   only in the output construction. Use `FALSE` as an ablation control,
   to measure what the monotone architecture contributes rather than
   assert it; it is not a modelling recommendation.
+
+- free_head:
+
+  Output head used when `monotone = FALSE`. `"sigmoid"` (default, the
+  pre-0.2.0 control) reads theta out through a sigmoid unit, which also
+  bounds it to (0, 1); `"integral"` keeps the integral construction of
+  the monotone head and removes only the sign constraint on its
+  increments, so that monotonicity is the single difference.
 
 ## Value
 

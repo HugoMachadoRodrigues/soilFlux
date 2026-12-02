@@ -34,7 +34,9 @@ compute_physics_loss(
   s3_form = c("inequality", "equality"),
   pf_left = -2,
   pf_right = 7.6,
-  training = TRUE
+  training = TRUE,
+  pF_lin_min = 5,
+  pF_lin_max = 7.6
 )
 ```
 
@@ -99,6 +101,12 @@ compute_physics_loss(
 - training:
 
   Logical passed to the model call (default `TRUE`).
+
+- pF_lin_min, pF_lin_max:
+
+  pF range of the S1 linearity term (defaults `5.0`, `7.6`). S1 is
+  evaluated as a discrete second difference at the knot positions inside
+  this range.
 
 ## Value
 

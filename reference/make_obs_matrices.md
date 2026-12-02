@@ -15,7 +15,7 @@ make_obs_matrices(
   knot_grid = seq(0, 1, length.out = K),
   pf_left = -2,
   pf_right = 7.6,
-  wet_split_cm = 4.2,
+  wet_split_cm = NULL,
   w_wet = 1,
   w_dry = 1
 )
@@ -58,8 +58,11 @@ make_obs_matrices(
 
 - wet_split_cm:
 
-  Matric head threshold (cm) separating wet / dry end (default `4.2`,
-  corresponding to pF approximately 0.62).
+  Matric head threshold, in centimetres, separating wet from dry
+  observations, or `NULL` (default) for a single data term with every
+  observation weighted equally. Before 0.2.0 the default was `4.2`, read
+  as 4.2 cm (pF 0.62), which put every measured point on the dry side; a
+  split at pF 4.2 is `10^4.2` cm.
 
 - w_wet:
 

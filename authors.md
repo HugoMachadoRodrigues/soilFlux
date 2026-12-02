@@ -8,19 +8,19 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/HugoMachadoRodrigues/soilFlux/blob/v0.1.10/inst/CITATION)
+[`inst/CITATION`](https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/inst/CITATION)
 
 Rodrigues H (2026). *soilFlux: Physics-Informed Neural Networks for Soil
 Water Retention Curves*.
 [doi:10.5281/zenodo.18990855](https://doi.org/10.5281/zenodo.18990855).
-R package version 0.1.10,
+R package version 0.2.0,
 <https://github.com/HugoMachadoRodrigues/soilFlux>.
 
     @Manual{,
       title = {soilFlux: Physics-Informed Neural Networks for Soil Water Retention Curves},
       author = {Hugo Rodrigues},
       year = {2026},
-      note = {R package version 0.1.10},
+      note = {R package version 0.2.0},
       url = {https://github.com/HugoMachadoRodrigues/soilFlux},
       doi = {10.5281/zenodo.18990855},
     }

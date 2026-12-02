@@ -11,7 +11,7 @@ training."><meta property="og:image" content="https://hugomachadorodrigues.githu
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ training."><meta property="og:image" content="https://hugomachadorodrigues.githu
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Build physics residual point sets (S1 – S4)</h1>
-      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/v0.1.10/R/physics.R" class="external-link"><code>R/physics.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/R/physics.R" class="external-link"><code>R/physics.R</code></a></small>
       <div class="d-none name"><code>build_residual_sets.Rd</code></div>
     </div>
 
@@ -64,7 +64,8 @@ training.</p>
 <span>  pF1_neg <span class="op">=</span> <span class="fl">7.6</span>,</span>
 <span>  pF_sat_min <span class="op">=</span> <span class="op">-</span><span class="fl">2</span>,</span>
 <span>  pF_sat_max <span class="op">=</span> <span class="op">-</span><span class="fl">0.3</span>,</span>
-<span>  seed <span class="op">=</span> <span class="fl">123L</span></span>
+<span>  seed <span class="op">=</span> <span class="fl">123L</span>,</span>
+<span>  covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rows"</span>, <span class="st">"uniform"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -122,6 +123,12 @@ training.</p>
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Integer random seed (default 123).</p></dd>
+
+
+<dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
+<dd><p><code>"rows"</code> (default) samples whole covariate vectors from
+<code>df_raw</code>; <code>"uniform"</code> draws each covariate independently over its range
+(the pre-0.2.0 behaviour, which breaks sand + silt + clay = 100).</p></dd>
 
 </dl></div>
     <div class="section level2">

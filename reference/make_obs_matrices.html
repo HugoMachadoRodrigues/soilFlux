@@ -11,7 +11,7 @@ companion vectors pf, y, and sample weights w."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -39,7 +39,7 @@ companion vectors pf, y, and sample weights w."><meta property="og:image" conten
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Build observation matrices for the CNN1D model</h1>
-      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/v0.1.10/R/data_prep.R" class="external-link"><code>R/data_prep.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/R/data_prep.R" class="external-link"><code>R/data_prep.R</code></a></small>
       <div class="d-none name"><code>make_obs_matrices.Rd</code></div>
     </div>
 
@@ -59,7 +59,7 @@ companion vectors <code>pf</code>, <code>y</code>, and sample weights <code>w</c
 <span>  knot_grid <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, length.out <span class="op">=</span> <span class="va">K</span><span class="op">)</span>,</span>
 <span>  pf_left <span class="op">=</span> <span class="op">-</span><span class="fl">2</span>,</span>
 <span>  pf_right <span class="op">=</span> <span class="fl">7.6</span>,</span>
-<span>  wet_split_cm <span class="op">=</span> <span class="fl">4.2</span>,</span>
+<span>  wet_split_cm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  w_wet <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  w_dry <span class="op">=</span> <span class="fl">1</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -101,8 +101,11 @@ or compatible structure) containing covariate columns, <code>matric_head</code>,
 
 
 <dt id="arg-wet-split-cm">wet_split_cm<a class="anchor" aria-label="anchor" href="#arg-wet-split-cm"></a></dt>
-<dd><p>Matric head threshold (cm) separating wet / dry end
-(default <code>4.2</code>, corresponding to pF approximately 0.62).</p></dd>
+<dd><p>Matric head threshold, in centimetres, separating
+wet from dry observations, or <code>NULL</code> (default) for a single data term
+with every observation weighted equally. Before 0.2.0 the default was
+<code>4.2</code>, read as 4.2 cm (pF 0.62), which put every measured point on the
+dry side; a split at pF 4.2 is <code>10^4.2</code> cm.</p></dd>
 
 
 <dt id="arg-w-wet">w_wet<a class="anchor" aria-label="anchor" href="#arg-w-wet"></a></dt>

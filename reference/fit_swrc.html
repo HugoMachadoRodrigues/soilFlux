@@ -13,7 +13,7 @@ a fitted object for prediction and evaluation."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@ a fitted object for prediction and evaluation."><meta property="og:image" conten
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Fit a physics-informed CNN1D SWRC model</h1>
-      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/v0.1.10/R/train.R" class="external-link"><code>R/train.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/R/train.R" class="external-link"><code>R/train.R</code></a></small>
       <div class="d-none name"><code>fit_swrc.Rd</code></div>
     </div>
 
@@ -78,13 +78,17 @@ a fitted object for prediction and evaluation.</p>
 <span>  pF_sat_min <span class="op">=</span> <span class="op">-</span><span class="fl">2</span>,</span>
 <span>  pF_sat_max <span class="op">=</span> <span class="op">-</span><span class="fl">0.3</span>,</span>
 <span>  s3_form <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"inequality"</span>, <span class="st">"equality"</span><span class="op">)</span>,</span>
-<span>  wet_split_cm <span class="op">=</span> <span class="fl">4.2</span>,</span>
+<span>  wet_split_cm <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  w_wet <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  w_dry <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  pf_left <span class="op">=</span> <span class="op">-</span><span class="fl">2</span>,</span>
 <span>  pf_right <span class="op">=</span> <span class="fl">7.6</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">123L</span>,</span>
-<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  free_head <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sigmoid"</span>, <span class="st">"integral"</span><span class="op">)</span>,</span>
+<span>  resample_colloc <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  colloc_covariates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rows"</span>, <span class="st">"uniform"</span><span class="op">)</span>,</span>
+<span>  compile <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -187,7 +191,11 @@ theta(pF1) at zero instead of merely bounding it above. See
 
 
 <dt id="arg-wet-split-cm">wet_split_cm<a class="anchor" aria-label="anchor" href="#arg-wet-split-cm"></a></dt>
-<dd><p>Matric head (cm) separating wet/dry end (default <code>4.2</code>).</p></dd>
+<dd><p>Matric head threshold, in centimetres, separating
+wet from dry observations, or <code>NULL</code> (default) for a single data term
+with every observation weighted equally. Before 0.2.0 the default was
+<code>4.2</code>, read as 4.2 cm (pF 0.62), which put every measured point on the
+dry side; a split at pF 4.2 is <code>10^4.2</code> cm.</p></dd>
 
 
 <dt id="arg-w-wet">w_wet<a class="anchor" aria-label="anchor" href="#arg-w-wet"></a></dt>
@@ -220,6 +228,30 @@ dry end a hundredfold, not tenfold.</p></dd>
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
 <dd><p>Logical; print progress (default <code>TRUE</code>).</p></dd>
+
+
+<dt id="arg-free-head">free_head<a class="anchor" aria-label="anchor" href="#arg-free-head"></a></dt>
+<dd><p>Output head when <code>monotone = FALSE</code>: <code>"sigmoid"</code>
+(default) or <code>"integral"</code>, the monotone construction without the sign
+constraint. See <code><a href="build_swrc_model.html">build_swrc_model()</a></code>.</p></dd>
+
+
+<dt id="arg-resample-colloc">resample_colloc<a class="anchor" aria-label="anchor" href="#arg-resample-colloc"></a></dt>
+<dd><p>Logical. Redraw the physics collocation points at
+every epoch (default <code>TRUE</code>); <code>FALSE</code> draws them once, as before 0.2.0.</p></dd>
+
+
+<dt id="arg-colloc-covariates">colloc_covariates<a class="anchor" aria-label="anchor" href="#arg-colloc-covariates"></a></dt>
+<dd><p>How collocation covariates are drawn: <code>"rows"</code>
+(default) resamples real training rows, preserving texture closure and
+covariate structure; <code>"uniform"</code> draws each covariate independently
+over its range, as before 0.2.0.</p></dd>
+
+
+<dt id="arg-compile">compile<a class="anchor" aria-label="anchor" href="#arg-compile"></a></dt>
+<dd><p>If <code>TRUE</code> (default), each training step runs as one
+compiled TensorFlow graph (<code><a href="https://rdrr.io/pkg/tensorflow/man/tf_function.html" class="external-link">tensorflow::tf_function()</a></code>); <code>FALSE</code> runs it
+eagerly, which is several times slower and only useful for debugging.</p></dd>
 
 </dl></div>
     <div class="section level2">

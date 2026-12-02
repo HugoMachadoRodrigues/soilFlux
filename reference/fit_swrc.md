@@ -32,13 +32,17 @@ fit_swrc(
   pF_sat_min = -2,
   pF_sat_max = -0.3,
   s3_form = c("inequality", "equality"),
-  wet_split_cm = 4.2,
+  wet_split_cm = NULL,
   w_wet = 1,
   w_dry = 1,
   pf_left = -2,
   pf_right = 7.6,
   seed = 123L,
-  verbose = TRUE
+  verbose = TRUE,
+  free_head = c("sigmoid", "integral"),
+  resample_colloc = TRUE,
+  colloc_covariates = c("rows", "uniform"),
+  compile = TRUE
 )
 ```
 
@@ -143,7 +147,11 @@ fit_swrc(
 
 - wet_split_cm:
 
-  Matric head (cm) separating wet/dry end (default `4.2`).
+  Matric head threshold, in centimetres, separating wet from dry
+  observations, or `NULL` (default) for a single data term with every
+  observation weighted equally. Before 0.2.0 the default was `4.2`, read
+  as 4.2 cm (pF 0.62), which put every measured point on the dry side; a
+  split at pF 4.2 is `10^4.2` cm.
 
 - w_wet:
 
@@ -176,6 +184,33 @@ fit_swrc(
 - verbose:
 
   Logical; print progress (default `TRUE`).
+
+- free_head:
+
+  Output head when `monotone = FALSE`: `"sigmoid"` (default) or
+  `"integral"`, the monotone construction without the sign constraint.
+  See
+  [`build_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/build_swrc_model.md).
+
+- resample_colloc:
+
+  Logical. Redraw the physics collocation points at every epoch (default
+  `TRUE`); `FALSE` draws them once, as before 0.2.0.
+
+- colloc_covariates:
+
+  How collocation covariates are drawn: `"rows"` (default) resamples
+  real training rows, preserving texture closure and covariate
+  structure; `"uniform"` draws each covariate independently over its
+  range, as before 0.2.0.
+
+- compile:
+
+  If `TRUE` (default), each training step runs as one compiled
+  TensorFlow graph
+  ([`tensorflow::tf_function()`](https://rdrr.io/pkg/tensorflow/man/tf_function.html));
+  `FALSE` runs it eagerly, which is several times slower and only useful
+  for debugging.
 
 ## Value
 

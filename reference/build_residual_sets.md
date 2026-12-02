@@ -20,7 +20,8 @@ build_residual_sets(
   pF1_neg = 7.6,
   pF_sat_min = -2,
   pF_sat_max = -0.3,
-  seed = 123L
+  seed = 123L,
+  covariates = c("rows", "uniform")
 )
 ```
 
@@ -77,6 +78,12 @@ build_residual_sets(
 - seed:
 
   Integer random seed (default 123).
+
+- covariates:
+
+  `"rows"` (default) samples whole covariate vectors from `df_raw`;
+  `"uniform"` draws each covariate independently over its range (the
+  pre-0.2.0 behaviour, which breaks sand + silt + clay = 100).
 
 ## Value
 

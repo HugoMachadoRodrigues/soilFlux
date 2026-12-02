@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,11 +35,31 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/v0.1.10/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.1.10" id="soilflux-0110-development">soilFlux 0.1.10 (development)<a class="anchor" aria-label="anchor" href="#soilflux-0110-development"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.2.0" id="soilflux-020">soilFlux 0.2.0<a class="anchor" aria-label="anchor" href="#soilflux-020"></a></h2>
+<p>Corrections prompted by an external review of the accompanying article. <strong>Default training behaviour changes</strong>, so results from earlier versions will not reproduce under these defaults; every old behaviour remains available through an argument, listed with each item.</p>
+<div class="section level3">
+<h3 id="bug-fixes-that-change-fitted-results-0-2-0">Bug fixes that change fitted results<a class="anchor" aria-label="anchor" href="#bug-fixes-that-change-fitted-results-0-2-0"></a></h3>
+<ul><li><p><strong>The wet/dry data split put every measured point on the dry side.</strong> <code>wet_split_cm</code> defaulted to <code>4.2</code> and was read, correctly, as centimetres of head: pF 0.62. Measured retention data start near pF 1.8, so the “wet” term was always empty and the data loss was <code>lambda_dry</code> (10) times the MSE. The intended split, at pF 4.2, is <code>10^4.2</code> cm. The default is now <code>wet_split_cm = NULL</code>: a single data term with every observation weighted equally. This changes the balance between the data term and the physics residuals by a factor of ten. Old: <code>wet_split_cm = 4.2</code>.</p></li>
+<li><p><strong>S1 could not see what it was meant to penalise.</strong> The monotone head is piecewise linear between knots, so its analytic second derivative is zero inside every segment; the autodiff <code>|d2 theta / d pF2|</code> that S1 computed at random points was therefore blind to changes of slope, which happen only at the knots. A curve with a kink in the dry range scored exactly zero. S1 is now a discrete second difference at the knot positions inside <code>[pF_lin_min, pF_lin_max]</code>, in the same units, at about the same cost.</p></li>
+<li><p><strong>Collocation points were drawn once and from impossible soils.</strong> They were sampled before the training loop and never redrawn, and each covariate was drawn independently over its range, so sand + silt + clay did not sum to 100. <code><a href="../reference/fit_swrc.html">fit_swrc()</a></code> now redraws them every epoch (<code>resample_colloc = TRUE</code>) from whole rows of the training data (<code>colloc_covariates = "rows"</code>). Old: <code>resample_colloc = FALSE</code>, <code>colloc_covariates = "uniform"</code>.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-0-2-0">New<a class="anchor" aria-label="anchor" href="#new-0-2-0"></a></h3>
+<ul><li><p><code><a href="../reference/build_swrc_model.html">build_swrc_model()</a></code> and <code><a href="../reference/fit_swrc.html">fit_swrc()</a></code> gain <code>free_head = "integral"</code>: the monotone integral construction with only the sign constraint on its increments removed. The existing sigmoid control differs from the monotone head in its read-out and bounds as well as in monotonicity; this one differs in monotonicity alone. <code><a href="../reference/predict_theta_s.html">predict_theta_s()</a></code> works on it, and <code><a href="../reference/save_swrc_model.html">save_swrc_model()</a></code> / <code><a href="../reference/load_swrc_model.html">load_swrc_model()</a></code> carry the choice.</p></li>
+<li><p>Each training step now runs as one compiled TensorFlow graph (<code>fit_swrc(compile = TRUE)</code>, the default). Run eagerly, every operation was a separate R -&gt; Python -&gt; TensorFlow round trip, and a fit with the physics residuals took about three minutes per epoch on one core. The collocation tensors are passed to the step at each call rather than captured, so the points redrawn every epoch reuse the traced graph. <code>compile = FALSE</code> runs the step eagerly, for debugging; results are the same up to floating-point order.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="interface-change-0-2-0">Interface change<a class="anchor" aria-label="anchor" href="#interface-change-0-2-0"></a></h3>
+<ul><li>
+<code><a href="../reference/make_train_step.html">make_train_step()</a></code> no longer takes <code>res_tensors</code>. The function it returns takes the collocation tensors as a fifth argument, <code>step(Xseq, pf_norm_obs, y, sw, res_tensors)</code>, and it gains <code>compile = TRUE</code>. <code><a href="../reference/fit_swrc.html">fit_swrc()</a></code> is the only caller in the package; code that called <code><a href="../reference/make_train_step.html">make_train_step()</a></code> directly must pass the tensors at each step.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.10" id="soilflux-0110-development">soilFlux 0.1.10 (development)<a class="anchor" aria-label="anchor" href="#soilflux-0110-development"></a></h2><p class="text-muted">CRAN release: 2026-11-30</p>
 <p>Documentation corrections found while tidying the repository. No code changes, and no fitted result is affected.</p>
 <div class="section level3">
 <h3 id="the-paper-this-package-is-built-on-was-miscited-everywhere-0-1-10">The paper this package is built on was miscited everywhere<a class="anchor" aria-label="anchor" href="#the-paper-this-package-is-built-on-was-miscited-everywhere-0-1-10"></a></h3>
