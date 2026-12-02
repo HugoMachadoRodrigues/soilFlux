@@ -15,11 +15,11 @@ make_train_step(
   lambda5 = 1000,
   lambda6 = 1,
   s3_form = c("inequality", "equality"),
-  res_tensors,
   pf_left = -2,
   pf_right = 7.6,
   pF_lin_min = 5,
-  pF_lin_max = 7.6
+  pF_lin_max = 7.6,
+  compile = TRUE
 )
 }
 \arguments{
@@ -48,15 +48,17 @@ dry side; a split at pF 4.2 is \code{10^4.2} cm.}
 \item{s3_form}{Form of the S3 dry-end residual, \code{"inequality"}
 (default, as published) or \code{"equality"}; see \code{\link[=compute_physics_loss]{compute_physics_loss()}}.}
 
-\item{res_tensors}{Named list of physics residual tensors (output of
-\code{\link[=residual_to_tensors]{residual_to_tensors()}}).}
-
 \item{pf_left}{Left boundary of pF domain (default \code{-2}).}
 
 \item{pf_right}{Right boundary of pF domain (default \code{7.6}).}
 
 \item{pF_lin_min, pF_lin_max}{pF range over which S1 enforces dry-end
 linearity (defaults \code{5.0}, \code{7.6}).}
+
+\item{compile}{If \code{TRUE} (default), the step is wrapped in
+\code{\link[tensorflow:tf_function]{tensorflow::tf_function()}}. The returned function takes the collocation
+tensors (output of \code{\link[=residual_to_tensors]{residual_to_tensors()}} for \code{set1} - \code{set4}) as its
+fifth argument, \code{res_tensors}, so they can be redrawn without retracing.}
 }
 \value{
 A function \code{f(Xseq, pf_norm_obs, y, sw)} that performs one

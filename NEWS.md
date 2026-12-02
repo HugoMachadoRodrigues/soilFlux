@@ -1,4 +1,4 @@
-# soilFlux (development version, to be 0.2.0)
+# soilFlux 0.2.0
 
 Corrections prompted by an external review of the accompanying article.
 **Default training behaviour changes**, so results from earlier versions
@@ -40,6 +40,23 @@ available through an argument, listed with each item.
   monotone head in its read-out and bounds as well as in monotonicity; this
   one differs in monotonicity alone. `predict_theta_s()` works on it, and
   `save_swrc_model()` / `load_swrc_model()` carry the choice.
+
+* Each training step now runs as one compiled TensorFlow graph
+  (`fit_swrc(compile = TRUE)`, the default). Run eagerly, every operation was
+  a separate R -> Python -> TensorFlow round trip, and a fit with the physics
+  residuals took about three minutes per epoch on one core. The collocation
+  tensors are passed to the step at each call rather than captured, so the
+  points redrawn every epoch reuse the traced graph. `compile = FALSE` runs
+  the step eagerly, for debugging; results are the same up to floating-point
+  order.
+
+## Interface change
+
+* `make_train_step()` no longer takes `res_tensors`. The function it returns
+  takes the collocation tensors as a fifth argument,
+  `step(Xseq, pf_norm_obs, y, sw, res_tensors)`, and it gains
+  `compile = TRUE`. `fit_swrc()` is the only caller in the package; code
+  that called `make_train_step()` directly must pass the tensors at each step.
 
 # soilFlux 0.1.10 (development)
 

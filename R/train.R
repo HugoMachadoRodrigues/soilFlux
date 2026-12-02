@@ -29,8 +29,10 @@ NULL
 #' @param lambda6      S4 saturation weight (default `1.0`).
 #' @param s3_form      Form of the S3 dry-end residual, `"inequality"`
 #'   (default, as published) or `"equality"`; see [compute_physics_loss()].
-#' @param res_tensors  Named list of physics residual tensors (output of
-#'   [residual_to_tensors()]).
+#' @param compile      If `TRUE` (default), the step is wrapped in
+#'   [tensorflow::tf_function()]. The returned function takes the collocation
+#'   tensors (output of [residual_to_tensors()] for `set1` - `set4`) as its
+#'   fifth argument, `res_tensors`, so they can be redrawn without retracing.
 #' @param pf_left      Left boundary of pF domain (default `-2`).
 #' @param pf_right     Right boundary of pF domain (default `7.6`).
 #' @param pF_lin_min,pF_lin_max pF range over which S1 enforces dry-end
@@ -49,11 +51,11 @@ make_train_step <- function(theta_model, optimizer,
                             lambda5      = 1000.0,
                             lambda6      = 1.0,
                             s3_form      = c("inequality", "equality"),
-                            res_tensors,
                             pf_left      = -2.0,
                             pf_right     =  7.6,
                             pF_lin_min   = 5.0,
-                            pF_lin_max   = 7.6) {
+                            pF_lin_max   = 7.6,
+                            compile      = TRUE) {
   tf      <- tensorflow::tf
   s3_form <- match.arg(s3_form)
   ## NULL: a single data term, every observation weighted equally. A
@@ -68,7 +70,7 @@ make_train_step <- function(theta_model, optimizer,
   lam_w <- tf$constant(as.numeric(lambda_wet), tf$float32)
   lam_d <- tf$constant(as.numeric(lambda_dry), tf$float32)
 
-  function(Xseq, pf_norm_obs, y, sw) {
+  step <- function(Xseq, pf_norm_obs, y, sw, res_tensors) {
     theta_true <- y[, 1L, drop = FALSE]
     swv        <- tf$reshape(tf$cast(sw, tf$float32), shape = c(-1L, 1L))
     pf_real    <- pf_left_tf + pf_norm_obs * (pf_right_tf - pf_left_tf)
@@ -132,6 +134,14 @@ make_train_step <- function(theta_model, optimizer,
       L_sat  = phys$L_sat
     )
   }
+
+  ## Compiled, the step is one TensorFlow graph call per batch. Eager, every
+  ## operation is a separate R -> Python -> TensorFlow round trip, which made
+  ## a physics fit take ~3 min per epoch on one core before 0.2.0. The
+  ## collocation tensors are an ARGUMENT, not captured constants, so drawing
+  ## new points each epoch (same shapes) reuses the traced graph instead of
+  ## recompiling it.
+  if (isTRUE(compile)) tensorflow::tf_function(step) else step
 }
 
 # ---------------------------------------------------------------------------
@@ -208,6 +218,9 @@ make_train_step <- function(theta_model, optimizer,
 #'   covariate structure; `"uniform"` draws each covariate independently
 #'   over its range, as before 0.2.0.
 #'
+#' @param compile  If `TRUE` (default), each training step runs as one
+#'   compiled TensorFlow graph ([tensorflow::tf_function()]); `FALSE` runs it
+#'   eagerly, which is several times slower and only useful for debugging.
 #' @return An S3 object of class `swrc_fit`, a named list containing:
 #'   \describe{
 #'     \item{`theta_model`}{The fitted Keras model.}
@@ -288,7 +301,8 @@ fit_swrc <- function(train_df,
                      verbose      = TRUE,
                      free_head    = c("sigmoid", "integral"),
                      resample_colloc   = TRUE,
-                     colloc_covariates = c("rows", "uniform")) {
+                     colloc_covariates = c("rows", "uniform"),
+                     compile      = TRUE) {
   free_head         <- match.arg(free_head)
   colloc_covariates <- match.arg(colloc_covariates)
 
@@ -353,7 +367,7 @@ fit_swrc <- function(train_df,
   ## enforced over the domain rather than at one fixed set of points the
   ## network can learn around. Before 0.2.0 they were drawn once, before the
   ## loop. The optimizer is created once and keeps its state across epochs.
-  step_for <- function(ep_seed) {
+  colloc_for <- function(ep_seed) {
     rs <- build_residual_sets(
       df_raw     = train_raw, x_inputs = x_inputs,
       S1 = S1, S2 = S2, S3 = S3, S4 = S4,
@@ -362,10 +376,12 @@ fit_swrc <- function(train_df,
       pF_sat_min = pF_sat_min, pF_sat_max = pF_sat_max,
       seed       = ep_seed,    covariates = colloc_covariates
     )
-    rt <- lapply(rs[c("set1", "set2", "set3", "set4")], residual_to_tensors,
-                 scaler = scaler, K = K, knot_grid = knot_grid,
-                 pf_left = pf_left, pf_right = pf_right)
-    make_train_step(
+    lapply(rs[c("set1", "set2", "set3", "set4")], residual_to_tensors,
+           scaler = scaler, K = K, knot_grid = knot_grid,
+           pf_left = pf_left, pf_right = pf_right)
+  }
+  rt <- colloc_for(seed)
+  train_step <- make_train_step(
       theta_model  = theta_model,
       optimizer    = optimizer,
       lambda_wet   = lambdas$lambda_wet,
@@ -376,14 +392,12 @@ fit_swrc <- function(train_df,
       lambda5      = lambdas$lambda5,
       lambda6      = lambdas$lambda6,
       s3_form      = s3_form,
-      res_tensors  = rt,
       pf_left      = pf_left,
       pf_right     = pf_right,
       pF_lin_min   = pF_lin_min,
-      pF_lin_max   = pF_lin_max
+      pF_lin_max   = pF_lin_max,
+      compile      = compile
     )
-  }
-  train_step <- step_for(seed)
 
   # Convert training tensors
   Xtr  <- tf$constant(tr$Xseq, "float32")
@@ -412,9 +426,10 @@ fit_swrc <- function(train_df,
   history_rows <- list()
 
   for (ep in seq_len(epochs)) {
-    if (resample_colloc && ep > 1L) train_step <- step_for(seed + ep)
+    if (resample_colloc && ep > 1L) rt <- colloc_for(seed + ep)
     idx <- sample.int(n_tr, n_tr, replace = FALSE)
     ep_loss <- 0; ep_data <- 0; ep_phys <- 0
+    ep_terms <- c(L_lin = 0, L_pos = 0, L_neg = 0, L_sat = 0)
 
     for (s in seq_len(steps)) {
       lo <- (s - 1L) * batch_size + 1L
@@ -424,11 +439,14 @@ fit_swrc <- function(train_df,
         tf$gather(Xtr,  bi - 1L),
         tf$gather(pftr, bi - 1L),
         tf$gather(ytr,  bi - 1L),
-        tf$gather(wtr,  bi - 1L)
+        tf$gather(wtr,  bi - 1L),
+        rt
       )
       ep_loss <- ep_loss + as.numeric(out$loss$numpy())
       ep_data <- ep_data + as.numeric(out$L_data$numpy())
       ep_phys <- ep_phys + as.numeric(out$L_phys$numpy())
+      for (nm in names(ep_terms))
+        ep_terms[[nm]] <- ep_terms[[nm]] + as.numeric(out[[nm]]$numpy())
 
       if (verbose && s %% 50L == 0L)
         message(sprintf(
@@ -487,6 +505,11 @@ fit_swrc <- function(train_df,
       loss    = ep_loss / steps,
       L_data  = ep_data / steps,
       L_phys  = ep_phys / steps,
+      ## unweighted physics terms, so a fit dominated by one of them shows
+      L_lin   = ep_terms[["L_lin"]] / steps,
+      L_pos   = ep_terms[["L_pos"]] / steps,
+      L_neg   = ep_terms[["L_neg"]] / steps,
+      L_sat   = ep_terms[["L_sat"]] / steps,
       val_mse = val_mse
     )
   }
@@ -517,6 +540,7 @@ fit_swrc <- function(train_df,
       wet_split_cm = wet_split_cm,
       resample_colloc   = resample_colloc,
       colloc_covariates = colloc_covariates,
+      compile      = compile,
       history      = history
     ),
     class = "swrc_fit"

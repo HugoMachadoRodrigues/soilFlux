@@ -37,7 +37,8 @@ fit_swrc(
   verbose = TRUE,
   free_head = c("sigmoid", "integral"),
   resample_colloc = TRUE,
-  colloc_covariates = c("rows", "uniform")
+  colloc_covariates = c("rows", "uniform"),
+  compile = TRUE
 )
 }
 \arguments{
@@ -132,6 +133,10 @@ every epoch (default \code{TRUE}); \code{FALSE} draws them once, as before 0.2.0
 (default) resamples real training rows, preserving texture closure and
 covariate structure; \code{"uniform"} draws each covariate independently
 over its range, as before 0.2.0.}
+
+\item{compile}{If \code{TRUE} (default), each training step runs as one
+compiled TensorFlow graph (\code{\link[tensorflow:tf_function]{tensorflow::tf_function()}}); \code{FALSE} runs it
+eagerly, which is several times slower and only useful for debugging.}
 }
 \value{
 An S3 object of class \code{swrc_fit}, a named list containing:
