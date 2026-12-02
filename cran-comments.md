@@ -39,6 +39,8 @@ described below. If you would prefer that I wait, please say so.
 
 * macOS 27.2.1 (aarch64-apple-darwin23), R 4.6.2: local
   `R CMD check --as-cran --run-donttest`.
+* GitHub Actions (R-CMD-check, on commit f114a7a): ubuntu-latest (R release,
+  devel, oldrel-1), windows-latest (release), macos-latest (release). All passed.
 
 ## R CMD check results
 
