@@ -35,6 +35,8 @@ NULL
 #'   fifth argument, `res_tensors`, so they can be redrawn without retracing.
 #' @param pf_left      Left boundary of pF domain (default `-2`).
 #' @param pf_right     Right boundary of pF domain (default `7.6`).
+#' @param s1_dropout   Evaluate S1 with dropout on (`TRUE`, the 0.2.0
+#'   behaviour) or off (`FALSE`, default). See [compute_physics_loss()].
 #' @param pF_lin_min,pF_lin_max pF range over which S1 enforces dry-end
 #'   linearity (defaults `5.0`, `7.6`).
 #'
@@ -55,6 +57,7 @@ make_train_step <- function(theta_model, optimizer,
                             pf_right     =  7.6,
                             pF_lin_min   = 5.0,
                             pF_lin_max   = 7.6,
+                            s1_dropout   = FALSE,
                             compile      = TRUE) {
   tf      <- tensorflow::tf
   s3_form <- match.arg(s3_form)
@@ -113,7 +116,8 @@ make_train_step <- function(theta_model, optimizer,
         pf_right    = pf_right,
         training    = TRUE,
         pF_lin_min  = pF_lin_min,
-        pF_lin_max  = pF_lin_max
+        pF_lin_max  = pF_lin_max,
+        s1_dropout  = s1_dropout
       )
       loss <- L_data + phys$L_phys
     })
@@ -181,6 +185,9 @@ make_train_step <- function(theta_model, optimizer,
 #' @param S1,S2,S3,S4 Residual set sizes (defaults: 1500, 500, 500, 1500).
 #' @param pF_lin_min   Lower pF for S1 linearity constraint (default `5.0`).
 #' @param pF_lin_max   Upper pF for S1 linearity constraint (default `7.6`).
+#' @param s1_dropout   If `FALSE` (default), S1 is computed with dropout
+#'   off, so each second difference compares knots of one and the same curve.
+#'   `TRUE` reproduces 0.2.0, where every knot drew its own dropout mask.
 #' @param pF0_pos      pF threshold for S2 (default `6.2`).
 #' @param pF1_neg      pF threshold for S3 (default `7.6`).
 #' @param pF_sat_min   Lower pF for S4 (default `-2.0`).
@@ -289,6 +296,7 @@ fit_swrc <- function(train_df,
                      lambdas      = norouzi_lambdas("norouzi"),
                      S1 = 1500L, S2 = 500L, S3 = 500L, S4 = 1500L,
                      pF_lin_min   = 5.0,  pF_lin_max = 7.6,
+                     s1_dropout   = FALSE,
                      pF0_pos      = 6.2,  pF1_neg    = 7.6,
                      pF_sat_min   = -2.0, pF_sat_max = -0.3,
                      s3_form      = c("inequality", "equality"),
@@ -322,7 +330,8 @@ fit_swrc <- function(train_df,
     is.null(val_df) || is.data.frame(val_df),
     is.logical(monotone), length(monotone) == 1L, !is.na(monotone),
     is.logical(resample_colloc), length(resample_colloc) == 1L,
-    !is.na(resample_colloc)
+    !is.na(resample_colloc),
+    is.logical(s1_dropout), length(s1_dropout) == 1L, !is.na(s1_dropout)
   )
 
   set.seed(seed)
@@ -396,6 +405,7 @@ fit_swrc <- function(train_df,
       pf_right     = pf_right,
       pF_lin_min   = pF_lin_min,
       pF_lin_max   = pF_lin_max,
+      s1_dropout   = s1_dropout,
       compile      = compile
     )
 
@@ -537,6 +547,7 @@ fit_swrc <- function(train_df,
       best_epoch   = best_ep,
       lambdas      = lambdas,
       s3_form      = s3_form,
+      s1_dropout   = s1_dropout,
       wet_split_cm = wet_split_cm,
       resample_colloc   = resample_colloc,
       colloc_covariates = colloc_covariates,

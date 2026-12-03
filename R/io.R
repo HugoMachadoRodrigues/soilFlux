@@ -67,7 +67,8 @@ save_swrc_model <- function(fit,
     pf_right     = fit$pf_right,
     best_epoch   = fit$best_epoch,
     lambdas      = fit$lambdas,
-    s3_form      = fit$s3_form
+    s3_form      = fit$s3_form,
+    s1_dropout   = fit$s1_dropout
   )
   saveRDS(meta, meta_path)
 
@@ -160,6 +161,9 @@ load_swrc_model <- function(dir  = "./models/swrc",
       ## absent in models saved before s3_form existed; they used the
       ## published inequality form
       s3_form      = if (is.null(meta$s3_form)) "inequality" else meta$s3_form,
+      ## absent before 0.2.1: S1 then drew a dropout mask per knot (0.2.0)
+      ## or was an autodiff derivative (earlier); NULL records "not known"
+      s1_dropout   = meta$s1_dropout,
       history      = NULL
     ),
     class = "swrc_fit"

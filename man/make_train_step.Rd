@@ -19,6 +19,7 @@ make_train_step(
   pf_right = 7.6,
   pF_lin_min = 5,
   pF_lin_max = 7.6,
+  s1_dropout = FALSE,
   compile = TRUE
 )
 }
@@ -54,6 +55,9 @@ dry side; a split at pF 4.2 is \code{10^4.2} cm.}
 
 \item{pF_lin_min, pF_lin_max}{pF range over which S1 enforces dry-end
 linearity (defaults \code{5.0}, \code{7.6}).}
+
+\item{s1_dropout}{Evaluate S1 with dropout on (\code{TRUE}, the 0.2.0
+behaviour) or off (\code{FALSE}, default). See \code{\link[=compute_physics_loss]{compute_physics_loss()}}.}
 
 \item{compile}{If \code{TRUE} (default), the step is wrapped in
 \code{\link[tensorflow:tf_function]{tensorflow::tf_function()}}. The returned function takes the collocation

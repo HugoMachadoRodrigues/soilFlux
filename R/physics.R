@@ -258,6 +258,13 @@ residual_to_tensors <- function(df_res, scaler,
 #' @param pF_lin_min,pF_lin_max pF range of the S1 linearity term (defaults
 #'   `5.0`, `7.6`). S1 is evaluated as a discrete second difference at the
 #'   knot positions inside this range.
+#' @param s1_dropout If `FALSE` (default from 0.2.1), the knots of one soil
+#'   are evaluated for S1 with dropout off, so the three values in each
+#'   second difference come from the same network and therefore the same
+#'   curve. Gradients still flow to every weight. With `TRUE`, as in 0.2.0,
+#'   each knot is a separate row of the batch with its own dropout mask, and
+#'   the second difference then measures the noise between masks as well as
+#'   the curvature: an exactly linear curve receives a large penalty.
 #'
 #' @return A named list of TensorFlow scalars:
 #'   `L_phys`, `L_lin`, `L_pos`, `L_neg`, `L_sat`.
@@ -294,7 +301,8 @@ compute_physics_loss <- function(theta_model, res_tensors,
                                  pf_right =  7.6,
                                  training = TRUE,
                                  pF_lin_min = 5.0,
-                                 pF_lin_max = 7.6) {
+                                 pF_lin_max = 7.6,
+                                 s1_dropout = FALSE) {
   tf      <- tensorflow::tf
   relu    <- tf$nn$relu
   s3_form <- match.arg(s3_form)
@@ -326,6 +334,11 @@ compute_physics_loss <- function(theta_model, res_tensors,
   ## the change of slope at each knot, and for a smooth one is the usual
   ## finite-difference second derivative. Same units as before (per pF^2).
   ## The number of evaluated points is kept near S1, so the cost is too.
+  ## The G knots of a soil are G rows of the batch. Under dropout every row
+  ## draws its own mask, so neighbouring knots would come from different
+  ## networks and the difference would contain mask noise: in 0.2.0 an exactly
+  ## linear curve scored ~0.9 per pF^2 instead of 0. From 0.2.1 the S1 pass
+  ## runs with dropout off unless s1_dropout = TRUE.
   L_lin <- if (isTRUE(n1 == 0L)) zero else {
     X1  <- res_tensors$set1$Xseq
     Kk  <- as.integer(X1$shape$as_list()[[2]])
@@ -338,7 +351,8 @@ compute_physics_loss <- function(theta_model, res_tensors,
       Xs  <- tf$gather(X1, 0:(nr - 1L))
       Xr  <- tf$`repeat`(Xs, repeats = G, axis = 0L)
       pfg <- tf$constant(matrix(rep(sel, times = nr), ncol = 1L), tf$float32)
-      th  <- theta_model(list(Xr, pfg), training = training)[, 1L, drop = FALSE]
+      th  <- theta_model(list(Xr, pfg),
+                         training = isTRUE(training) && isTRUE(s1_dropout))[, 1L, drop = FALSE]
       th  <- tf$reshape(th, c(nr, G))
       h   <- rng_pf / (Kk - 1)
       d2  <- tf$gather(th, 2:(G - 1L), axis = 1L) -

@@ -16,7 +16,8 @@ compute_physics_loss(
   pf_right = 7.6,
   training = TRUE,
   pF_lin_min = 5,
-  pF_lin_max = 7.6
+  pF_lin_max = 7.6,
+  s1_dropout = FALSE
 )
 }
 \arguments{
@@ -63,6 +64,14 @@ from the null one -- only the data term does.}
 \item{pF_lin_min, pF_lin_max}{pF range of the S1 linearity term (defaults
 \code{5.0}, \code{7.6}). S1 is evaluated as a discrete second difference at the
 knot positions inside this range.}
+
+\item{s1_dropout}{If \code{FALSE} (default from 0.2.1), the knots of one soil
+are evaluated for S1 with dropout off, so the three values in each
+second difference come from the same network and therefore the same
+curve. Gradients still flow to every weight. With \code{TRUE}, as in 0.2.0,
+each knot is a separate row of the batch with its own dropout mask, and
+the second difference then measures the noise between masks as well as
+the curvature: an exactly linear curve receives a large penalty.}
 }
 \value{
 A named list of TensorFlow scalars:

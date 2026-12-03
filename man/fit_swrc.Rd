@@ -23,6 +23,7 @@ fit_swrc(
   S4 = 1500L,
   pF_lin_min = 5,
   pF_lin_max = 7.6,
+  s1_dropout = FALSE,
   pF0_pos = 6.2,
   pF1_neg = 7.6,
   pF_sat_min = -2,
@@ -82,6 +83,10 @@ to generate (default: \code{norouzi_lambdas("norouzi")}).}
 \item{pF_lin_min}{Lower pF for S1 linearity constraint (default \code{5.0}).}
 
 \item{pF_lin_max}{Upper pF for S1 linearity constraint (default \code{7.6}).}
+
+\item{s1_dropout}{If \code{FALSE} (default), S1 is computed with dropout
+off, so each second difference compares knots of one and the same curve.
+\code{TRUE} reproduces 0.2.0, where every knot drew its own dropout mask.}
 
 \item{pF0_pos}{pF threshold for S2 (default \code{6.2}).}
 

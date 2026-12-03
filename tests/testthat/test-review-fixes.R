@@ -62,3 +62,31 @@ test_that("S1 sees a change of slope at a knot (TensorFlow)", {
   }
   expect_lt(as.numeric(compute_physics_loss(lin, rt)$L_lin), 1e-5)
 })
+
+test_that("S1 compares knots of one curve, not of different dropout masks", {
+  skip_if_not(reticulate::py_module_available("tensorflow"))
+  skip_on_cran()
+  tf <- tensorflow::tf
+  K  <- 64L
+  tensorflow::set_random_seed(2026L)
+  net <- build_swrc_model(n_covariates = 5L, K = K, dropout = 0.10,
+                          monotone = TRUE)$theta_model
+  ## weights chosen so that, for ONE realisation of the network, the curve is
+  ## exactly linear in pF: constant positive integrand, intercept taken from a
+  ## channel after the second dropout (the controlled test of the reviewer)
+  setw <- function(name, bias = 0, first = FALSE) {
+    l <- net$get_layer(name = name); w <- l$get_weights()
+    k <- w[[1]] * 0; if (first) k[1, 1] <- 1
+    l$set_weights(list(k, w[[2]] * 0 + bias))
+  }
+  setw("conv1"); setw("conv2", bias = 1); setw("slope_raw")
+  setw("theta_s", bias = -1, first = TRUE)
+  empty <- function(n) list(Xseq = tf$zeros(as.integer(c(n, K, 6L))),
+                            pf = tf$zeros(as.integer(c(n, 1L))))
+  rt <- list(set1 = empty(72L), set2 = empty(0L), set3 = empty(0L), set4 = empty(0L))
+  s1 <- function(...) as.numeric(compute_physics_loss(net, rt, ...)$L_lin)
+  ## default (0.2.1): training mode, still ~0 for a linear curve
+  expect_lt(max(replicate(5L, s1(training = TRUE))), 1e-4)
+  ## 0.2.0 behaviour, kept behind s1_dropout = TRUE: mask noise is penalised
+  expect_gt(stats::median(replicate(5L, s1(training = TRUE, s1_dropout = TRUE))), 0.1)
+})
