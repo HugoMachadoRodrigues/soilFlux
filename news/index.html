@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,6 +38,16 @@
       <small>Source: <a href="https://github.com/HugoMachadoRodrigues/soilFlux/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.1" id="soilflux-021">soilFlux 0.2.1<a class="anchor" aria-label="anchor" href="#soilflux-021"></a></h2>
+<div class="section level3">
+<h3 id="bug-fix-that-changes-fitted-results-0-2-1">Bug fix that changes fitted results<a class="anchor" aria-label="anchor" href="#bug-fix-that-changes-fitted-results-0-2-1"></a></h3>
+<ul><li>
+<strong>S1 compared knots of different networks.</strong> Since 0.2.0, S1 evaluates each soil at the knots inside <code>[pF_lin_min, pF_lin_max]</code> and takes the second difference. Each knot was a separate row of the batch and, in training, drew its own dropout mask, so the three values in a difference came from three different thinned networks. The difference then measured mask noise as well as curvature: with the default <code>dropout = 0.10</code>, an exactly linear curve scored about 0.9 per pF^2 instead of 0, and the only way for the optimiser to lower that noise is to make the output insensitive to the inputs. S1 is now evaluated with dropout off (gradients still reach every weight); the data term and S2-S4, where each value is one row, keep dropout. Old: <code>s1_dropout = TRUE</code>. Reported by an external reviewer of the article, with a controlled test now in <code>tests/testthat/test-review-fixes.R</code>.</li>
+<li>
+<code><a href="../reference/save_swrc_model.html">save_swrc_model()</a></code> / <code><a href="../reference/load_swrc_model.html">load_swrc_model()</a></code> record <code>s1_dropout</code>; models saved before 0.2.1 load with <code>NULL</code> there.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="soilflux-020">soilFlux 0.2.0<a class="anchor" aria-label="anchor" href="#soilflux-020"></a></h2>
 <p>Corrections prompted by an external review of the accompanying article. <strong>Default training behaviour changes</strong>, so results from earlier versions will not reproduce under these defaults; every old behaviour remains available through an argument, listed with each item.</p>

@@ -43,7 +43,7 @@ near zero in the saturated plateau \(pF \in [-2, -0.3]\).
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -108,7 +108,8 @@ near zero in the saturated plateau \(pF \in [-2, -0.3]\).</p></dd>
 <span>  pf_right <span class="op">=</span> <span class="fl">7.6</span>,</span>
 <span>  training <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  pF_lin_min <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>  pF_lin_max <span class="op">=</span> <span class="fl">7.6</span></span>
+<span>  pF_lin_max <span class="op">=</span> <span class="fl">7.6</span>,</span>
+<span>  s1_dropout <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -178,6 +179,16 @@ from the null one – only the data term does.</p></dd>
 <dd><p>pF range of the S1 linearity term (defaults
 <code>5.0</code>, <code>7.6</code>). S1 is evaluated as a discrete second difference at the
 knot positions inside this range.</p></dd>
+
+
+<dt id="arg-s-dropout">s1_dropout<a class="anchor" aria-label="anchor" href="#arg-s-dropout"></a></dt>
+<dd><p>If <code>FALSE</code> (default from 0.2.1), the knots of one soil
+are evaluated for S1 with dropout off, so the three values in each
+second difference come from the same network and therefore the same
+curve. Gradients still flow to every weight. With <code>TRUE</code>, as in 0.2.0,
+each knot is a separate row of the batch with its own dropout mask, and
+the second difference then measures the noise between masks as well as
+the curvature: an exactly linear curve receives a large penalty.</p></dd>
 
 </dl></div>
     <div class="section level2">

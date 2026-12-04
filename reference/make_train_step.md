@@ -21,6 +21,7 @@ make_train_step(
   pf_right = 7.6,
   pF_lin_min = 5,
   pF_lin_max = 7.6,
+  s1_dropout = FALSE,
   compile = TRUE
 )
 ```
@@ -86,6 +87,12 @@ make_train_step(
 
   pF range over which S1 enforces dry-end linearity (defaults `5.0`,
   `7.6`).
+
+- s1_dropout:
+
+  Evaluate S1 with dropout on (`TRUE`, the 0.2.0 behaviour) or off
+  (`FALSE`, default). See
+  [`compute_physics_loss()`](https://hugomachadorodrigues.github.io/soilFlux/reference/compute_physics_loss.md).
 
 - compile:
 

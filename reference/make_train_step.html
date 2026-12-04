@@ -9,7 +9,7 @@ combined data + physics loss and applies gradients."><meta property="og:image" c
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,6 +63,7 @@ combined data + physics loss and applies gradients.</p>
 <span>  pf_right <span class="op">=</span> <span class="fl">7.6</span>,</span>
 <span>  pF_lin_min <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  pF_lin_max <span class="op">=</span> <span class="fl">7.6</span>,</span>
+<span>  s1_dropout <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  compile <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -127,6 +128,11 @@ dry side; a split at pF 4.2 is <code>10^4.2</code> cm.</p></dd>
 <dt id="arg-pf-lin-min-pf-lin-max">pF_lin_min, pF_lin_max<a class="anchor" aria-label="anchor" href="#arg-pf-lin-min-pf-lin-max"></a></dt>
 <dd><p>pF range over which S1 enforces dry-end
 linearity (defaults <code>5.0</code>, <code>7.6</code>).</p></dd>
+
+
+<dt id="arg-s-dropout">s1_dropout<a class="anchor" aria-label="anchor" href="#arg-s-dropout"></a></dt>
+<dd><p>Evaluate S1 with dropout on (<code>TRUE</code>, the 0.2.0
+behaviour) or off (<code>FALSE</code>, default). See <code><a href="compute_physics_loss.html">compute_physics_loss()</a></code>.</p></dd>
 
 
 <dt id="arg-compile">compile<a class="anchor" aria-label="anchor" href="#arg-compile"></a></dt>

@@ -13,7 +13,7 @@ a fitted object for prediction and evaluation."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">soilFlux</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,6 +73,7 @@ a fitted object for prediction and evaluation.</p>
 <span>  S4 <span class="op">=</span> <span class="fl">1500L</span>,</span>
 <span>  pF_lin_min <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  pF_lin_max <span class="op">=</span> <span class="fl">7.6</span>,</span>
+<span>  s1_dropout <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  pF0_pos <span class="op">=</span> <span class="fl">6.2</span>,</span>
 <span>  pF1_neg <span class="op">=</span> <span class="fl">7.6</span>,</span>
 <span>  pF_sat_min <span class="op">=</span> <span class="op">-</span><span class="fl">2</span>,</span>
@@ -165,6 +166,12 @@ to generate (default: <code>norouzi_lambdas("norouzi")</code>).</p></dd>
 
 <dt id="arg-pf-lin-max">pF_lin_max<a class="anchor" aria-label="anchor" href="#arg-pf-lin-max"></a></dt>
 <dd><p>Upper pF for S1 linearity constraint (default <code>7.6</code>).</p></dd>
+
+
+<dt id="arg-s-dropout">s1_dropout<a class="anchor" aria-label="anchor" href="#arg-s-dropout"></a></dt>
+<dd><p>If <code>FALSE</code> (default), S1 is computed with dropout
+off, so each second difference compares knots of one and the same curve.
+<code>TRUE</code> reproduces 0.2.0, where every knot drew its own dropout mask.</p></dd>
 
 
 <dt id="arg-pf-pos">pF0_pos<a class="anchor" aria-label="anchor" href="#arg-pf-pos"></a></dt>

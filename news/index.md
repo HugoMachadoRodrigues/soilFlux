@@ -1,5 +1,27 @@
 # Changelog
 
+## soilFlux 0.2.1
+
+### Bug fix that changes fitted results
+
+- **S1 compared knots of different networks.** Since 0.2.0, S1 evaluates
+  each soil at the knots inside `[pF_lin_min, pF_lin_max]` and takes the
+  second difference. Each knot was a separate row of the batch and, in
+  training, drew its own dropout mask, so the three values in a
+  difference came from three different thinned networks. The difference
+  then measured mask noise as well as curvature: with the default
+  `dropout = 0.10`, an exactly linear curve scored about 0.9 per pF^2
+  instead of 0, and the only way for the optimiser to lower that noise
+  is to make the output insensitive to the inputs. S1 is now evaluated
+  with dropout off (gradients still reach every weight); the data term
+  and S2-S4, where each value is one row, keep dropout. Old:
+  `s1_dropout = TRUE`. Reported by an external reviewer of the article,
+  with a controlled test now in `tests/testthat/test-review-fixes.R`.
+- [`save_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/save_swrc_model.md)
+  /
+  [`load_swrc_model()`](https://hugomachadorodrigues.github.io/soilFlux/reference/load_swrc_model.md)
+  record `s1_dropout`; models saved before 0.2.1 load with `NULL` there.
+
 ## soilFlux 0.2.0
 
 Corrections prompted by an external review of the accompanying article.
